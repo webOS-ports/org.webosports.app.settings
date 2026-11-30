@@ -64,6 +64,14 @@ Item {
         videoOutput: previewId
     }
 
+    // Focus on the code rather than the room behind it; see EsimQrFocus
+    EsimQrFocus {
+        id: qrFocusId
+        camera: DroidCameraFactory.available ? DroidCameraFactory : null
+        focusRunning: DroidCameraFactory.FocusRunning
+        active: scannerRoot.active
+    }
+
     function _attachCamera() {
         if (!DroidCameraFactory.available) {
             scannerRoot.status = "no camera was found on this device";
@@ -139,6 +147,12 @@ Item {
                 border.width: Units.gu(0.2)
                 opacity: 0.75
                 radius: Units.gu(0.5)
+            }
+
+            // A tap focuses again, as in the Camera app
+            MouseArea {
+                anchors.fill: parent
+                onClicked: qrFocusId.focusNow()
             }
 
             Label {
