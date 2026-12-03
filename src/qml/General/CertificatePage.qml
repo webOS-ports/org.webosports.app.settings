@@ -226,6 +226,7 @@ BasePage {
 
     Popup {
         id: importCertPopup
+        objectName: "certImportPopup"
 
         modal: true
         focus: true
@@ -303,9 +304,11 @@ BasePage {
                 }
                 FormTextField {
                     id: passphraseField
+                    objectName: "certPassphraseField"
                     Layout.fillWidth: true
                     height: Units.gu(5)
                     echoMode: TextInput.Password
+                    revealable: true
                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
                 }
 
