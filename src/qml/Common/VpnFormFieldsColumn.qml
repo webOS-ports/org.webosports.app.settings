@@ -138,6 +138,8 @@ Column {
                     height: Units.gu(5)
                     enabled: parent.parent.field.editable !== false
                     echoMode: parent.parent.field.type === "passwordfield" ? TextInput.Password : TextInput.Normal
+                    // Only a password field grows the toggle
+                    revealable: true
                     inputMethodHints: Qt.ImhNoPredictiveText |
                                       (parent.parent.field.type === "passwordfield" ? Qt.ImhSensitiveData : 0) |
                                       (parent.parent.field.inputType === "number" ? Qt.ImhDigitsOnly : 0)

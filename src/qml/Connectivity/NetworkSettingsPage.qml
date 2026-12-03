@@ -900,6 +900,7 @@ BasePage {
 
     Popup {
         id: pinPromptPopup
+        objectName: "simPinPopup"
 
         // "enable"/"disable" ask for the current PIN (lockPin/unlockPin),
         // "change" asks for the old and a new PIN, "puk" asks for the PUK
@@ -951,9 +952,11 @@ BasePage {
                 }
                 FormTextField {
                     id: pinField
+                    objectName: "simPinField"
                     Layout.fillWidth: true
                     height: Units.gu(5)
                     echoMode: TextInput.Password
+                    revealable: true
                     inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhSensitiveData
                 }
 
@@ -966,10 +969,12 @@ BasePage {
                 }
                 FormTextField {
                     id: newPinField
+                    objectName: "simNewPinField"
                     Layout.fillWidth: true
                     height: Units.gu(5)
                     visible: pinPromptPopup.mode === "change" || pinPromptPopup.mode === "puk"
                     echoMode: TextInput.Password
+                    revealable: true
                     inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhSensitiveData
                 }
 
@@ -1427,6 +1432,7 @@ BasePage {
                         Layout.fillWidth: true
                         height: Units.gu(5)
                         echoMode: TextInput.Password
+                        revealable: true
                     }
 
                     Label {
