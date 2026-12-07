@@ -49,7 +49,7 @@ GenericCategoryWindow {
 
     appId: rootAppId
     // Falls back to the settings icon while the list is showing.
-    categoryIcon: onCategoryList ? "images/icons/icon-applications.png"
+    categoryIcon: onCategoryList ? "images/icons/icon-settings.png"
                                  : (categories[appId] ? categories[appId].icon : "")
 
     property alias _categoryModel: categoryModel   // for the tests
