@@ -8,6 +8,30 @@ QML based system settings application for the webOS ports project.
 Description
 -----------
 
+Two ways it is shipped
+----------------------
+
+The settings pages are shipped in two shapes, from the one set of QML:
+
+* **Separate apps (the default).** Every category - Wi-Fi, Bluetooth, eSIM and
+  the rest - installs as its own app `org.webosports.app.settings.<category>`
+  with its own launcher icon. Each runs `GenericCategoryWindow`, which looks its
+  own appId up and shows that single page. This is how settings has always been
+  reached, and nothing about it changes.
+
+* **One unified app.** `org.webosports.app.settings` installs a single launcher
+  icon that opens `SettingsMainWindow`: a left drawer listing every category,
+  grouped by section, that opens the one you pick through the same
+  `GenericCategoryWindow` loader, with a Back key in the header to return to the
+  list. It installs hidden (`visible:false`); the shell shows it in place of the
+  separate apps when the `unifiedSettingsApp` tweak (owner `luna-next-cardshell`)
+  is on, by flipping the two sets' launch-point visibility. The app itself reads
+  no tweak - the choice is the shell's to honour.
+
+Both shapes share one list of categories, `src/qml/SettingsModel.js` (sections,
+order, titles, icons and page sources), so the drawer and the per-app map can
+never drift apart.
+
 Usage
 -----
 
@@ -77,7 +101,9 @@ This is partially automated. Here are the remaining manual tasks:
 * Create a dedicated XXX.qml file in the corresponding folder (General, Connectivity...)
 * Eventually create a dedicated icon in images/icons
 * Follow the best practices given in Testing/ExamplePage.qml
-* Fill in the corresponding entry in the property "categories" of GenericCategoryWindow.qml
+* Add an entry for it to the "categories" list in src/qml/SettingsModel.js, in
+  its section and in alphabetical order by title (this feeds both the separate
+  app's page map and the unified app's drawer)
 * Create the dedicated appinfo.XXX.json file in data/
 * Add XXX to the list of "CATEGORY" list in data/CMakeLists.txt
 
