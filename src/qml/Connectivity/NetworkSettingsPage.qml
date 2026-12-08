@@ -570,6 +570,18 @@ BasePage {
             }
         }
 
+        WifiCallingSection {
+            objectName: "wifiCallingSection"
+            width: parent.width
+            subscribe: function(uri, json, onReply, onError) {
+                return pageRoot.luna.subscribe(uri, json, onReply, onError);
+            }
+            call: function(uri, json, onReply, onError) {
+                return pageRoot.luna.call(uri, json, onReply, onError);
+            }
+            serviceAvailable: !telephonyStatus.known || telephonyStatus.available
+        }
+
         PhoneInfoSection {
             objectName: "phoneInfoSection"
             width: parent.width
