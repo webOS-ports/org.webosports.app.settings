@@ -13,6 +13,7 @@ foreach(CATEGORY
   buttons
   cellbroadcast
   certificate
+  circlesearch
   dateandtime
   deviceinfo
   devmodeswitcher

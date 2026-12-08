@@ -51,6 +51,7 @@ var categories = [
     { appId: "org.webosports.app.settings.battery",               section: "General", title: "Battery",             source: "General/BatteryPage.qml",           icon: "images/icons/icon-battery.png" },
     { appId: "org.webosports.app.settings.buttons",               section: "General", title: "Buttons",             source: "General/ButtonsPage.qml",           icon: "images/icons/icon-buttons.png" },
     { appId: "org.webosports.app.settings.certificate",           section: "General", title: "Certificate Manager", source: "General/CertificatePage.qml",       icon: "images/icons/icon-certificate.png" },
+    { appId: "org.webosports.app.settings.circlesearch",          section: "General", title: "Circle Search",       source: "General/CircleSearchPage.qml",      icon: "images/icons/icon-circlesearch.png" },
     { appId: "org.webosports.app.settings.dateandtime",           section: "General", title: "Date & Time",         source: "General/DateAndTimePage.qml",       icon: "images/icons/icon-dateandtime.png" },
     { appId: "org.webosports.app.settings.devmodeswitcher",       section: "General", title: "Developer Mode",      source: "General/DeveloperOptionsPage.qml",  icon: "images/icons/icon-devmodeswitcher.png" },
     { appId: "org.webosports.app.settings.deviceinfo",            section: "General", title: "Device Info",         source: "General/DeviceInfoPage.qml",        icon: "images/icons/icon-deviceinfo.png" },
