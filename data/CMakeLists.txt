@@ -13,6 +13,7 @@ foreach(CATEGORY
   buttons
   cellbroadcast
   certificate
+  circlesearch
   dateandtime
   deviceinfo
   devmodeswitcher
@@ -50,5 +51,14 @@ foreach(CATEGORY
 
     install_symlink(${APP_DIR}/qml ${WEBOS_INSTALL_WEBOS_APPLICATIONSDIR}/org.webosports.app.settings.${CATEGORY}/qml)
 endforeach()
+
+# The unified Settings app (org.webosports.app.settings): one launcher icon for
+# every page, shown in place of the separate per-category apps above when the
+# shell's "unifiedSettingsApp" tweak is on. It is installed hidden
+# (visible:false in its appinfo.json); the separate apps stay the default, and
+# the shell is what flips the launch points' visibility between the two sets.
+install(FILES appinfo.json
+        DESTINATION ${WEBOS_INSTALL_WEBOS_APPLICATIONSDIR}/org.webosports.app.settings)
+install_symlink(${APP_DIR}/qml ${WEBOS_INSTALL_WEBOS_APPLICATIONSDIR}/org.webosports.app.settings/qml)
 
 add_custom_target(AppInfoFiles SOURCES ${APPINFO_JSON_ALL})

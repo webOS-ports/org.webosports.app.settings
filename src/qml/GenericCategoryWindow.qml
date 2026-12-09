@@ -22,6 +22,8 @@ import Eos.Window 0.1
 import LuneOS.Forms 1.0
 import LuneOS.System 1.0
 
+import "SettingsModel.js" as SettingsModel
+
 WebOSWindow {
     id: settingsCategoryAppWindow
     // The Print Manager starts out of sight: a print job starts it headless
@@ -38,189 +40,19 @@ WebOSWindow {
     width: Settings.displayWidth
     height: Settings.displayHeight
 
-    readonly property var categories: ({
-        "org.webosports.app.settings.example": {
-            "source": "Testing/ExamplePage.qml",
-            "icon": "Testing/test-category.png",
-            "title": "Settings Example"
-        },
-        "org.webosports.app.settings.battery": {
-            "source": "General/BatteryPage.qml",
-            "icon": "images/icons/icon-battery.png",
-            "title": "Battery"
-        },
-        "org.webosports.app.settings.buttons": {
-            "source": "General/ButtonsPage.qml",
-            "icon": "images/icons/icon-buttons.png",
-            "title": "Buttons"
-        },
-        "org.webosports.app.settings.display": {
-            "source": "General/DisplayPage.qml",
-            "icon": "images/icons/icon-display.png",
-            "title": "Display"
-        },
-        "org.webosports.app.settings.appearance": {
-            "source": "General/AppearancePage.qml",
-            "icon": "images/icons/icon-appearance.png",
-            "title": "Appearance"
-        },
-        "org.webosports.app.settings.tethering": {
-            "source": "Connectivity/TetheringPage.qml",
-            "icon": "images/icons/icon-tethering.png",
-            "title": "Tethering"
-        },
-        "org.webosports.app.settings.usb": {
-            "source": "Connectivity/UsbPage.qml",
-            "icon": "images/icons/icon-usb.png",
-            "title": "USB"
-        },
-        "org.webosports.app.settings.cellbroadcast": {
-            "source": "Connectivity/CellBroadcastPage.qml",
-            "icon": "images/icons/icon-cellbroadcast.png",
-            "title": "Emergency Broadcast"
-        },
-        "org.webosports.app.settings.applications": {
-            "source": "General/ApplicationsPage.qml",
-            "icon": "images/icons/icon-applications.png",
-            "title": "Applications"
-        },
-        "org.webosports.app.settings.storage": {
-            "source": "General/StoragePage.qml",
-            "icon": "images/icons/icon-storage.png",
-            "title": "Storage"
-        },
-        "org.webosports.app.settings.encryption": {
-            "source": "General/EncryptionPage.qml",
-            "icon": "images/icons/icon-encryption.png",
-            "title": "Encryption"
-        },
-        "org.webosports.app.settings.notifications": {
-            "source": "General/NotificationsPage.qml",
-            "icon": "images/icons/icon-notifications.png",
-            "title": "Notifications"
-        },
-        "org.webosports.app.settings.accessibility": {
-            "source": "General/AccessibilityPage.qml",
-            "icon": "images/icons/icon-accessibility.png",
-            "title": "Accessibility"
-        },
-        "org.webosports.app.settings.bluetooth": {
-            "source": "Connectivity/BluetoothPage.qml",
-            "icon": "images/icons/icon-bluetooth.png",
-            "title": "Bluetooth"
-        },
-       "org.webosports.app.settings.networksettings": {
-            "source": "Connectivity/NetworkSettingsPage.qml",
-            "icon": "images/icons/icon-networksettings.png",
-            "title": "Network Settings"
-        },
-        "org.webosports.app.settings.esim": {
-            "source": "Connectivity/EsimPage.qml",
-            "icon": "images/icons/icon-esim.png",
-            "title": "eSIM"
-        },
-        "org.webosports.app.settings.nfc": {
-            "source": "Connectivity/NfcPage.qml",
-            "icon": "images/icons/icon-nfc.png",
-            "title": "NFC"
-        },
-        "org.webosports.app.settings.vpn": {
-            "source": "Connectivity/VPNPage.qml",
-            "icon": "images/icons/icon-vpn.png",
-            "title": "VPN"
-        },
-        "org.webosports.app.settings.wifi": {
-            "source": "Connectivity/WiFiPage.qml",
-            "icon": "images/icons/icon-wifi.png",
-            "title": "Wi-Fi"
-        },
-        "org.webosports.app.settings.certificate": {
-            "source": "General/CertificatePage.qml",
-            "icon": "images/icons/icon-certificate.png",
-            "title": "Certificate Manager"
-        },
-        "org.webosports.app.settings.dateandtime": {
-            "source": "General/DateAndTimePage.qml",
-            "icon": "images/icons/icon-dateandtime.png",
-            "title": "Date & Time"
-        },
-        "org.webosports.app.settings.devmodeswitcher": {
-            "source": "General/DeveloperOptionsPage.qml",
-            "icon": "images/icons/icon-devmodeswitcher.png",
-            "title": "Developer Mode"
-        },
-        "org.webosports.app.settings.deviceinfo": {
-            "source": "General/DeviceInfoPage.qml",
-            "icon": "images/icons/icon-deviceinfo.png",
-            "title": "Device Info"
-        },
-        "org.webosports.app.settings.exhibitionpreferences": {
-            "source": "General/ExhibitionPage.qml",
-            "icon": "images/icons/icon-exhibitionpreferences.png",
-            "title": "Exhibition"
-        },
-        "org.webosports.app.settings.faceunlock": {
-            "source": "General/FaceUnlockPage.qml",
-            "icon": "images/icons/icon-faceunlock.png",
-            "title": "Face Unlock"
-        },
-        "org.webosports.app.settings.fingerprint": {
-            "source": "General/FingerprintPage.qml",
-            "icon": "images/icons/icon-fingerprint.png",
-            "title": "Fingerprint"
-        },
-        "org.webosports.app.settings.help": {
-            "source": "General/HelpPage.qml",
-            "icon": "images/icons/icon-help.png",
-            "title": "Help (placeholder)"
-        },
-        "org.webosports.app.settings.languagepicker": {
-            "source": "General/LanguagePickerPage.qml",
-            "icon": "images/icons/icon-languagepicker.png",
-            "title": "Regional Settings"
-        },
-        "org.webosports.app.settings.location": {
-            "source": "General/LocationPage.qml",
-            "icon": "images/icons/icon-location.png",
-            "title": "Location Services"
-        },
-        "org.webosports.app.settings.printmanager": {
-            "source": "General/PrintManagerPage.qml",
-            "icon": "images/icons/icon-printmanager.png",
-            "title": "Print Manager"
-        },
-        "org.webosports.app.settings.screenlock": {
-            "source": "General/ScreenLockPage.qml",
-            "icon": "images/icons/icon-screenlock.png",
-            "title": "Screen & Lock"
-        },
-        "org.webosports.app.settings.searchpreferences": {
-            "source": "General/SearchPreferencesPage.qml",
-            "icon": "images/icons/icon-searchpreferences.png",
-            "title": "Just Type"
-        },
-        "org.webosports.app.settings.soundsandalerts": {
-            "source": "General/SoundsAndAlertsPage.qml",
-            "icon": "images/icons/icon-soundsandalerts.png",
-            "title": "Sounds & Ringtones"
-        },
-        "org.webosports.app.settings.updates": {
-            "source": "General/UpdatePage.qml",
-            "icon": "images/icons/icon-updates.png",
-            "title": "System Updates"
-        },
-        "org.webosports.app.settings.textassist": {
-            "source": "General/TextAssistPage.qml",
-            "icon": "images/icons/icon-textassist.png",
-            "title": "Text Assist"
-        }
-    })
+    // The appId -> page map, shared with the unified app's drawer so the two
+    // lists cannot drift apart (src/qml/SettingsModel.js).
+    readonly property var categories: SettingsModel.categoryMap()
 
-    property string categoryFile: categories[appId].source
-    property string categoryIcon: categories[appId].icon
-    property string categoryTitle: categories[appId].title
+    // The unified app runs with its own appId (org.webosports.app.settings),
+    // which is not a category: until one is picked it shows no page and the
+    // header reads "Settings". A per-category app's appId is always a key.
+    property string categoryFile: categories[appId] ? categories[appId].source : ""
+    property string categoryIcon: categories[appId] ? categories[appId].icon : ""
+    property string categoryTitle: categories[appId] ? categories[appId].title : "Settings"
 
     property Loader _categoryLoader: categoryLoader  // useful for the tests
+    property alias _categoryHeader: categoryHeader   // the unified app's Back
 
     Rectangle {
         z: -1
