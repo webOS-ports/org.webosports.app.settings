@@ -83,13 +83,18 @@ BasePage {
     // Preferences
     property bool autoDim: true
     property int rotationLockAngle: rotationUnlocked
+    // The shell's glance screen (luna-next-cardshell Glance/GlanceScreen.qml), offered
+    // only where the device declares it with glanceScreenAvailable.
+    property bool glanceAvailable: false
+    property bool glanceScreen: false
+    property bool tapToWake: false
 
     readonly property bool prefsLoaded: prefs.loaded
 
     SystemPreferences {
         id: prefs
         clientName: appId
-        keys: ["enableALS", "rotationLock"]
+        keys: ["enableALS", "rotationLock", "glanceScreenAvailable", "glanceScreen", "tapToWake"]
         onUpdated: (response) => pageRoot._handleGetPreferences(response)
     }
 
@@ -234,6 +239,56 @@ BasePage {
 
         GroupBox {
             width: parent.width
+            visible: pageRoot.glanceAvailable
+
+            title: "Screen Off"
+
+            Column {
+                width: parent.width
+
+                LabelAndSwitch {
+                    id: glanceSwitch
+                    label: "Glance Screen"
+
+                    checked: pageRoot.glanceScreen
+                    Connections {
+                        target: pageRoot
+                        function onGlanceScreenChanged() {
+                            glanceSwitch.checked = pageRoot.glanceScreen;
+                        }
+                    }
+                    onToggled: pageRoot.setGlanceScreen(checked)
+                }
+
+                HorizontalSeparator {
+                    width: parent.width
+                }
+
+                LabelAndSwitch {
+                    id: tapToWakeSwitch
+                    label: "Double Tap to Wake"
+
+                    checked: pageRoot.tapToWake
+                    Connections {
+                        target: pageRoot
+                        function onTapToWakeChanged() {
+                            tapToWakeSwitch.checked = pageRoot.tapToWake;
+                        }
+                    }
+                    onToggled: pageRoot.setTapToWake(checked)
+                }
+            }
+        }
+
+        ExplanationText {
+            visible: pageRoot.glanceAvailable
+            text: "Glance Screen shows the time, date and battery dimly while " +
+                  "the screen is off. Double Tap to Wake turns the screen on " +
+                  "with a double tap anywhere on it. Neither works during a call."
+        }
+
+        GroupBox {
+            width: parent.width
             visible: pageRoot.einkAvailable
 
             title: "E Ink"
@@ -320,6 +375,12 @@ BasePage {
         // Only a number is an angle. Anything else (a false from an older
         // store) is not locked: the int took it as 0, and the switch showed
         // a lock the shell does not keep.
+        if (response.hasOwnProperty("glanceScreenAvailable"))
+            pageRoot.glanceAvailable = response.glanceScreenAvailable === true;
+        if (response.hasOwnProperty("glanceScreen"))
+            pageRoot.glanceScreen = response.glanceScreen === true;
+        if (response.hasOwnProperty("tapToWake"))
+            pageRoot.tapToWake = response.tapToWake === true;
         if (response.hasOwnProperty("rotationLock"))
             pageRoot.rotationLockAngle = typeof response.rotationLock === "number"
                     ? response.rotationLock : pageRoot.rotationUnlocked;
@@ -363,6 +424,16 @@ BasePage {
     function setAutoDim(on) {
         pageRoot.autoDim = on;
         _setPreference("enableALS", on);
+    }
+
+    function setGlanceScreen(on) {
+        pageRoot.glanceScreen = on;
+        _setPreference("glanceScreen", on);
+    }
+
+    function setTapToWake(on) {
+        pageRoot.tapToWake = on;
+        _setPreference("tapToWake", on);
     }
 
     function setRotationLocked(locked) {
