@@ -94,6 +94,7 @@ var items = {
         "Share over Wi-Fi",
         "Name",
         "Password",
+        "Security",
         "USB",
         "Share over USB",
         "Bluetooth",

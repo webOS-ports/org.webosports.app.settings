@@ -28,6 +28,7 @@ import Connman 0.2
 import LuneOS.Service 1.0
 
 import "../Common"
+import "WiFiSecurity.js" as WiFiSecurity
 import LuneOS.Forms 1.0
 
 /*
@@ -102,15 +103,13 @@ Popup {
      */
     onServiceChanged: if (!service) close();
 
-    // "psk" and friends off the wire are not what you want to read.
-    function _securityName(securityType) {
-        switch (securityType) {
-        case NetworkService.SecurityNone:    return "Open (none)";
-        case NetworkService.SecurityWEP:     return "WEP";
-        case NetworkService.SecurityPSK:     return "WPA/WPA2 Personal";
-        case NetworkService.SecurityIEEE802: return "802.1X Enterprise";
-        default:                             return "";
-        }
+    /*
+     * "psk" and friends off the wire are not what you want to read. With
+     * connman's KeyManagement (LuneOS's connman, and a libconnman-qt that
+     * has keyManagement) the name says which of WPA2 and WPA3 it is.
+     */
+    function _securityName(service) {
+        return WiFiSecurity.securityName(service.securityType, service.keyManagement);
     }
 
     /*
@@ -196,8 +195,32 @@ Popup {
     property string editDns1: ""
     property string editDns2: ""
 
+    /*
+     * The proxy being edited, as WiFiSecurity.proxyForm has it. Like the
+     * addressing, seeded on opening and not bound to the service.
+     */
+    property var editProxy: WiFiSecurity.proxyForm({})
+    readonly property string proxyProblem: WiFiSecurity.proxyProblem(editProxy)
+    readonly property bool proxyDirty: !!service && configurable
+        && JSON.stringify(WiFiSecurity.proxyConfig(editProxy))
+           !== JSON.stringify(WiFiSecurity.proxyConfig(WiFiSecurity.proxyForm(service.proxyConfig)))
+
+    function _setProxy(key, value) {
+        var form = {};
+        for (var k in editProxy)
+            form[k] = editProxy[k];
+        form[key] = value;
+        editProxy = form;
+    }
+
+    function _applyProxy() {
+        if (service && proxyDirty && proxyProblem === "")
+            service.proxyConfig = WiFiSecurity.proxyConfig(editProxy);
+    }
+
     onOpened: {
         _loadIpConfig();
+        editProxy = WiFiSecurity.proxyForm(service ? service.proxyConfig : {});
         _subscribeApInfo();
     }
 
@@ -350,7 +373,7 @@ Popup {
                 ? service.strength + "% (" + dbm + " dBm)"
                 : service.strength + "%");
 
-        _addRow(rows, "Security", _securityName(service.securityType));
+        _addRow(rows, "Security", _securityName(service));
         // Only meaningful on a secured network, and connman leaves it empty
         // until it has associated and knows the cipher in use.
         _addRow(rows, "Encryption", service.encryptionMode.toUpperCase());
@@ -630,6 +653,94 @@ Popup {
                 }
 
                 /*
+                 * A proxy for this network: none, one typed in, or one the
+                 * network names itself - a PAC file at an address, or found
+                 * through WPAD when there is no address. connman hands it to
+                 * the browsers through its PACRunner.
+                 */
+                GroupBox {
+                    objectName: "wifiProxyBox"
+                    width: parent.width
+                    title: "Proxy"
+                    visible: networkInfoPopup.configurable
+
+                    Column {
+                        width: parent.width
+
+                        LabelAndSelector {
+                            objectName: "wifiProxyMode"
+                            label: "Proxy"
+                            model: ["None", "Manual", "Automatic"]
+                            values: ["none", "manual", "auto"]
+                            value: networkInfoPopup.editProxy.mode
+                            onChosen: (v) => networkInfoPopup._setProxy("mode", v)
+                        }
+                        Column {
+                            width: parent.width
+                            visible: networkInfoPopup.editProxy.mode === "manual"
+
+                            HorizontalSeparator { width: parent.width }
+                            LabelAndTextField {
+                                objectName: "wifiProxyHost"
+                                width: parent.width
+                                label: "Host"
+                                text: networkInfoPopup.editProxy.host
+                                placeholderText: "proxy.example.com"
+                                acceptable: WiFiSecurity.proxyProblem({ "mode": "manual", "port": "",
+                                    "host": networkInfoPopup.editProxy.host }) === ""
+                                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                                                  | Qt.ImhUrlCharactersOnly
+                                onEdited: (value) => networkInfoPopup._setProxy("host", value)
+                            }
+                            HorizontalSeparator { width: parent.width }
+                            LabelAndTextField {
+                                objectName: "wifiProxyPort"
+                                width: parent.width
+                                label: "Port"
+                                text: networkInfoPopup.editProxy.port
+                                placeholderText: "8080"
+                                inputMethodHints: Qt.ImhDigitsOnly
+                                onEdited: (value) => networkInfoPopup._setProxy("port", value)
+                            }
+                            HorizontalSeparator { width: parent.width }
+                            LabelAndTextField {
+                                objectName: "wifiProxyBypass"
+                                width: parent.width
+                                label: "Bypass for"
+                                text: networkInfoPopup.editProxy.bypass
+                                placeholderText: "example.com, localhost"
+                                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                                onEdited: (value) => networkInfoPopup._setProxy("bypass", value)
+                            }
+                        }
+                        Column {
+                            width: parent.width
+                            visible: networkInfoPopup.editProxy.mode === "auto"
+
+                            HorizontalSeparator { width: parent.width }
+                            LabelAndTextField {
+                                objectName: "wifiProxyPac"
+                                width: parent.width
+                                label: "PAC URL"
+                                text: networkInfoPopup.editProxy.pacUrl
+                                placeholderText: "found automatically"
+                                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                                                  | Qt.ImhUrlCharactersOnly
+                                onEdited: (value) => networkInfoPopup._setProxy("pacUrl", value)
+                            }
+                        }
+                        Label {
+                            width: parent.width
+                            visible: networkInfoPopup.proxyProblem !== ""
+                            wrapMode: Text.WordWrap
+                            font.pixelSize: FontUtils.sizeToPixels("small")
+                            color: "red"
+                            text: networkInfoPopup.proxyProblem
+                        }
+                    }
+                }
+
+                /*
                  * Only a network the device has stored has anything to decide:
                  * one it has never joined is not going to be auto-connected to
                  * and cannot be forgotten either.
@@ -732,14 +843,17 @@ Popup {
              */
             Button {
                 Layout.fillWidth: true
-                text: networkInfoPopup.ipConfigDirty ? "Save" : "Done"
-                enabled: !networkInfoPopup.ipConfigDirty
-                         || !networkInfoPopup.manualAddressing
-                         || networkInfoPopup.manualEntryValid
+                objectName: "wifiInfoDoneButton"
+                text: networkInfoPopup.ipConfigDirty || networkInfoPopup.proxyDirty ? "Save" : "Done"
+                enabled: (!networkInfoPopup.ipConfigDirty
+                          || !networkInfoPopup.manualAddressing
+                          || networkInfoPopup.manualEntryValid)
+                         && (!networkInfoPopup.proxyDirty || networkInfoPopup.proxyProblem === "")
                 LuneOSButton.mainColor: LuneOSButton.affirmativeColor
                 onClicked: {
                     if (networkInfoPopup.ipConfigDirty)
                         networkInfoPopup._applyIpConfig();
+                    networkInfoPopup._applyProxy();
                     networkInfoPopup.close();
                 }
             }

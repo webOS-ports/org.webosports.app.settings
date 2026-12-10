@@ -207,9 +207,7 @@ BasePage {
                                     connectProblemPopup.showBusy(delegateService);
                                 }
                                 else {
-                                    // if this service needs a password and we don't have it yet,
-                                    // connman will ask the user through the UserAgent down below
-                                    delegateService.requestConnect();
+                                    wifiPageId.connectTo(delegateService);
                                 }
                             }
                         }
@@ -218,26 +216,39 @@ BasePage {
                     ScrollIndicator.vertical: ScrollIndicator { }
                 }
 
-                // The same icon box and gap as Scan QR code below, so the
-                // two labels start at the same x.
-                RowLayout {
+                // A network that is not in the list - it hides its name, or
+                // is not in range yet - or one to set up by hand. The same
+                // icon box and gap as Scan QR code below, so the two labels
+                // start at the same x.
+                ItemDelegate {
+                    id: joinOtherRow
+                    objectName: "wifiJoinOtherRow"
                     Layout.fillWidth: true
-                    spacing: Units.gu(1)
+                    // The height the row had when it was only a label, so
+                    // the list keeps its room on a phone
+                    Layout.preferredHeight: Units.gu(3.2)
+                    leftPadding: 0
+                    topPadding: 0
+                    bottomPadding: 0
+                    text: "Join Network"
+                    onClicked: joinPopup.openAdd()
 
-                    height: Units.gu(3.2)
-                    Image {
-                        source: "../images/icon-new.png"
+                    contentItem: RowLayout {
+                        spacing: Units.gu(1)
 
-                        Layout.preferredHeight: Units.gu(3.2)
-                        Layout.preferredWidth: Units.gu(3.2)
+                        Image {
+                            source: "../images/icon-new.png"
 
-                        fillMode: Image.PreserveAspectCrop
-                        verticalAlignment: Image.AlignTop
-                    }
-                    Label {
-                        height: parent.height
-                        Layout.fillWidth: true
-                        text: "Join Network"
+                            Layout.preferredHeight: Units.gu(3.2)
+                            Layout.preferredWidth: Units.gu(3.2)
+
+                            fillMode: Image.PreserveAspectCrop
+                            verticalAlignment: Image.AlignTop
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: joinOtherRow.text
+                        }
                     }
                 }
 
@@ -372,6 +383,26 @@ BasePage {
         luna: wifiPageId.luna
     }
 
+    WiFiJoinNetworkPopup {
+        id: joinPopup
+        objectName: "joinPopup"
+        luna: wifiPageId.luna
+    }
+
+    /*
+     * Join a network from the list. connman asks connmanUserAgent for a
+     * password it does not have; an 802.1X network it has no settings for it
+     * does not join at all ("EAP type has not been found"), so that one is
+     * set up through the Wi-Fi service, as Add network does.
+     */
+    function connectTo(service) {
+        if (service.securityType === NetworkService.SecurityIEEE802 && !service.saved) {
+            joinPopup.openEnterprise(service.name);
+            return;
+        }
+        service.requestConnect();
+    }
+
     WiFiConnectProblemPopup {
         id: connectProblemPopup
         objectName: "connectProblemPopup"
@@ -490,7 +521,7 @@ BasePage {
             }
             clear();
             if (!service.connected)
-                service.requestConnect();
+                wifiPageId.connectTo(service);
         }
 
         property Connections listWatch: Connections {
