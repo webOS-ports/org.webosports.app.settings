@@ -15,6 +15,7 @@
     "requiredPermissions": [
         "systemsettings.query",
         "systemsettings.management",
-        "servicebus.communication"
+        "servicebus.communication",
+        "tweaks-service.operation"
     ]
 }
