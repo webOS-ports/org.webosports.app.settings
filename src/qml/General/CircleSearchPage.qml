@@ -59,6 +59,13 @@ BasePage {
     // taken from the device never overwrites a real choice.
     property string targetLang: "en"
 
+    // Whether the card shell acts on the Circle Search gesture at all. Held as
+    // the "enableCircleSearch" tweak (owner luna-next-cardshell) the shell reads
+    // on open; off by default, so a long press does nothing until it is turned
+    // on here. This panel and the shell are two editors of the one tweak.
+    property bool enableCircleSearch: false
+    readonly property string tweakOwner: "luna-next-cardshell"
+
     Component.onCompleted: retrieveProperties();
 
     function _indexOf(values, value, fallback) {
@@ -69,7 +76,28 @@ BasePage {
     SettingsPageContent {
         GroupBox {
             width: parent.width
+            title: "Circle Search"
+
+            LabelAndSwitch {
+                id: enableSwitch
+                width: parent.width
+                label: "Enable Circle Search"
+
+                checked: pageRoot.enableCircleSearch
+                Connections {
+                    target: pageRoot
+                    function onEnableCircleSearchChanged() {
+                        enableSwitch.checked = pageRoot.enableCircleSearch;
+                    }
+                }
+                onToggled: pageRoot.setTweak("enableCircleSearch", checked)
+            }
+        }
+
+        GroupBox {
+            width: parent.width
             title: "Translation"
+            enabled: pageRoot.enableCircleSearch
 
             LabelAndSelector {
                 id: langSelector
@@ -107,6 +135,35 @@ BasePage {
         luna.call("luna://com.webos.service.systemservice/getPreferences",
                   JSON.stringify({ "keys": ["circleSearchTranslateLang", "locale"] }),
                   _handleGetPreferences, _handleGetError);
+        retrieveTweaks();
+    }
+
+    // The enable flag is a card-shell tweak, so it lives in the tweaks prefs
+    // store under the shell's owner - not in systemservice like the language.
+    function retrieveTweaks() {
+        luna.call("luna://org.webosports.service.tweaks.prefs/get",
+                  JSON.stringify({ "owner": pageRoot.tweakOwner,
+                                   "keys": ["enableCircleSearch"] }),
+                  _handleGetTweaks, _handleGetError);
+    }
+
+    function _asBool(v, dflt) {
+        if (typeof v === "boolean") return v;
+        if (typeof v === "string") return v === "true";
+        if (typeof v === "number") return v !== 0;
+        return dflt;
+    }
+
+    function _handleGetTweaks(message) {
+        if (!message || !message.payload)
+            return;
+        try {
+            var r = JSON.parse(message.payload);
+            pageRoot.enableCircleSearch = pageRoot._asBool(r.enableCircleSearch,
+                                                           pageRoot.enableCircleSearch);
+        } catch (e) {
+            console.warn("CircleSearchPage: bad tweaks get payload: " + e);
+        }
     }
 
     function _handleGetPreferences(message) {
@@ -130,6 +187,18 @@ BasePage {
 
         var params = { "circleSearchTranslateLang": code };
         luna.call("luna://com.webos.service.systemservice/setPreferences",
+                  JSON.stringify(params),
+                  _handleSetSuccess, _handleSetError);
+    }
+
+    function setTweak(key, value) {
+        // Held locally as well as sent: /set has no subscription to report the
+        // change back, so nothing else would move the switch.
+        pageRoot[key] = value;
+
+        var params = { "owner": pageRoot.tweakOwner };
+        params[key] = value;
+        luna.call("luna://org.webosports.service.tweaks.prefs/set",
                   JSON.stringify(params),
                   _handleSetSuccess, _handleSetError);
     }
