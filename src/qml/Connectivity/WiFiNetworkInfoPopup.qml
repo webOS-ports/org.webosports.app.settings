@@ -70,9 +70,11 @@ Popup {
 
     /*
      * The page's LunaService, for the two things connman structurally cannot
-     * answer. Optional: without it the rows those feed simply do not appear.
+     * answer, and for forgetting an 802.1X network. Optional: without it
+     * the rows those feed simply do not appear. A var, so that tests can
+     * hand in a stand-in.
      */
-    property LunaService luna: null
+    property var luna: null
 
     /*
      * com.palm.wifi/getstatus's apInfo. ConnMan normalises Strength to a
@@ -168,6 +170,44 @@ Popup {
     }
 
     readonly property bool forgettable: !!service && (service.saved || service.favorite)
+
+    /*
+     * remove() drops the stored passphrase and disconnects. An 802.1X
+     * network was set up by the wifi service as a provisioning file, which
+     * connman will not remove (the service is immutable), so the wifi
+     * service's profile for it is deleted too: that takes the file with it.
+     * A network joined with a passphrase can have a profile as well.
+     */
+    function forget() {
+        var forgotten = service;
+        if (!forgotten)
+            return;
+        var ssid = forgotten.name;
+        forgotten.remove();
+        _deleteProfiles(luna, ssid);
+        close();
+    }
+
+    function _deleteProfiles(bus, ssid) {
+        if (!bus || !ssid)
+            return;
+        var ignore = function () {};
+        bus.call("luna://com.webos.service.wifi/getprofilelist", "{}", function (message) {
+            var reply = null;
+            try {
+                reply = JSON.parse(message.payload);
+            } catch (e) {
+                return;
+            }
+            var list = reply && reply.returnValue && reply.profileList ? reply.profileList : [];
+            for (var i = 0; i < list.length; ++i) {
+                var profile = list[i] ? list[i].wifiProfile : null;
+                if (profile && profile.ssid === ssid && profile.profileId !== undefined)
+                    bus.call("luna://com.webos.service.wifi/deleteprofile",
+                             JSON.stringify({ "profileId": profile.profileId }), ignore, ignore);
+            }
+        }, ignore);
+    }
     // A saved network a passphrase joins: one a QR code can describe.
     readonly property bool shareable: forgettable && service.securityType !== NetworkService.SecurityIEEE802
                                       && service.name !== ""
@@ -828,12 +868,8 @@ Popup {
                 text: "Forget network"
                 LuneOSButton.mainColor: LuneOSButton.negativeColor
                 LuneOSButton.textColor: "white"
-                // remove() drops the stored passphrase and disconnects, so
-                // there is nothing left on this page to come back to.
-                onClicked: {
-                    networkInfoPopup.service.remove();
-                    networkInfoPopup.close();
-                }
+                // Nothing is left on this page to come back to.
+                onClicked: networkInfoPopup.forget()
             }
             /*
              * Legacy's "Done" wrote the static IP out and left, so this is

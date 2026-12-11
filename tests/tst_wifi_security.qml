@@ -69,6 +69,49 @@ TestCase {
             "ocsp": "request" });
     }
 
+    // There is no way to skip the certificate status check: anything else,
+    // an old "none" included, asks for it.
+    function test_ocsp_always_requested() {
+        for (var i = 0; i < WiFiSecurity.ocspModes.length; ++i)
+            verify(WiFiSecurity.ocspModes[i].value !== "none", "no Do not verify");
+        compare(WiFiSecurity.ocspModes[0].value, "request");
+
+        var form = peapForm();
+        var modes = [["none", "request"], ["", "request"], [undefined, "request"],
+                     ["require", "require"], ["require-all", "require-all"]];
+        for (var j = 0; j < modes.length; ++j) {
+            form.ocsp = modes[j][0];
+            compare(WiFiSecurity.enterpriseSecurity(form).ocsp, modes[j][1], String(modes[j][0]));
+        }
+
+        form.eap = "pwd";
+        verify(WiFiSecurity.enterpriseSecurity(form).ocsp === undefined, "pwd has no certificate");
+    }
+
+    function test_rowStatus_data() {
+        return [
+            { tag: "idle", state: "idle", error: "", connecting: false, text: "" },
+            { tag: "connect sent", state: "idle", error: "", connecting: true, text: "Connecting\u2026" },
+            { tag: "association", state: "association", error: "", connecting: true, text: "Connecting\u2026" },
+            { tag: "configuration", state: "configuration", error: "", connecting: true,
+              text: "Getting an IP address\u2026" },
+            { tag: "ready", state: "ready", error: "", connecting: false, text: "" },
+            { tag: "wrong psk", state: "failure", error: "invalid-key", connecting: false, text: "Wrong password" },
+            { tag: "eap refused", state: "failure", error: "auth-failed", connecting: false,
+              text: "Sign-in not accepted" },
+            { tag: "certificate", state: "failure", error: "certificate-failed", connecting: false,
+              text: "Server certificate not trusted" },
+            { tag: "dhcp", state: "failure", error: "dhcp-failed", connecting: false,
+              text: "No IP address from the network" },
+            { tag: "unknown", state: "failure", error: "something-new", connecting: false,
+              text: "Could not connect" },
+        ];
+    }
+
+    function test_rowStatus(data) {
+        compare(WiFiSecurity.rowStatus(data.state, data.error, data.connecting), data.text);
+    }
+
     // System certificates without a domain would let any public CA's
     // customer pose as the network.
     function test_system_ca_needs_domain() {

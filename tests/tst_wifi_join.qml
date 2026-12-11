@@ -148,7 +148,8 @@ Item {
                     "passphrase": "s3cret", "phase2": "MSCHAPV2",
                     "anonymousIdentity": "anonymous@example.org",
                     "useSystemCertificates": true,
-                    "domainSuffixMatch": "radius.example.org" } } });
+                    "domainSuffixMatch": "radius.example.org",
+                    "ocsp": "request" } } });
             tryCompare(join, "opened", false, 2000);
         }
 

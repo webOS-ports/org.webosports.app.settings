@@ -92,6 +92,39 @@ Item {
             return c;
         }
 
+        // While connman works on a network its row has a spinner and says
+        // what is going on; a failure says why, in the error colour; then
+        // the row goes back to the network's security.
+        function test_rowShowsWhatIsHappening() {
+            var item = row();
+            var line = findChild(item, "wifiSecurityLabel");
+            var spinner = findChild(item, "wifiConnectingIndicator");
+            verify(line !== null && spinner !== null);
+            var security = line.text;
+            verify(security !== "");
+            verify(!spinner.visible);
+
+            item.delegateService.connecting = true;
+            item.delegateService.state = "association";
+            tryCompare(line, "text", "Connecting\u2026");
+            verify(spinner.running && spinner.visible);
+
+            item.delegateService.state = "configuration";
+            tryCompare(line, "text", "Getting an IP address\u2026");
+
+            item.delegateService.connecting = false;
+            item.delegateService.error = "certificate-failed";
+            item.delegateService.state = "failure";
+            tryCompare(line, "text", "Server certificate not trusted");
+            verify(!spinner.visible);
+            verify(Qt.colorEqual(line.color, "#be0003"), "failure in the error colour");
+
+            item.delegateService.error = "";
+            item.delegateService.state = "idle";
+            tryCompare(line, "text", security);
+            verify(!Qt.colorEqual(line.color, "#be0003"));
+        }
+
         // connman refused the Connect with InProgress: the page says so and
         // offers to stop, and stopping disconnects the service.
         function test_inProgressOffersToStop() {

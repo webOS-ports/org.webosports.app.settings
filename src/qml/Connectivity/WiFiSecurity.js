@@ -121,8 +121,10 @@ var caModes = [
     { "value": "file", "text": "Choose a certificate file" }
 ];
 
+// No "Do not verify": the server's certificate status is always asked for.
+// "request" still joins a server that does not send one, but not one whose
+// certificate is revoked.
 var ocspModes = [
-    { "value": "none", "text": "Do not verify" },
     { "value": "request", "text": "Request certificate status" },
     { "value": "require", "text": "Require certificate status" },
     { "value": "require-all", "text": "Require all certificate statuses" }
@@ -168,6 +170,14 @@ function enterpriseProblem(form) {
     return "";
 }
 
+function _ocspMode(mode) {
+    for (var i = 0; i < ocspModes.length; ++i) {
+        if (ocspModes[i].value === mode)
+            return mode;
+    }
+    return ocspModes[0].value;
+}
+
 /* enterpriseSecurity for com.webos.service.wifi/connect */
 function enterpriseSecurity(form) {
     var eap = form.eap;
@@ -196,8 +206,7 @@ function enterpriseSecurity(form) {
             out.useSystemCertificates = true;
         if (_trim(form.domain) !== "")
             out.domainSuffixMatch = _trim(form.domain);
-        if (form.ocsp && form.ocsp !== "none")
-            out.ocsp = form.ocsp;
+        out.ocsp = _ocspMode(form.ocsp);
     }
 
     if (eap === "tls") {
@@ -371,4 +380,47 @@ var hotspotSecurities = [
 /* The QR code security for a hotspot: WPA3 only is "SAE", else "WPA". */
 function hotspotQrSecurity(tetheringSecurity) {
     return tetheringSecurity === "wpa3" ? "sae" : "psk";
+}
+
+/*
+ * Why connman gave up on a network (its service's Error), in a few words
+ * for the network's row.
+ */
+function failureReason(error) {
+    switch (error) {
+    case "invalid-key":
+        return "Wrong password";
+    case "auth-failed":
+    case "login-failed":
+        return "Sign-in not accepted";
+    case "certificate-failed":
+        return "Server certificate not trusted";
+    case "dhcp-failed":
+        return "No IP address from the network";
+    case "out-of-range":
+        return "Out of range";
+    case "blocked":
+        return "Blocked";
+    case "online-check-failed":
+        return "No internet access";
+    }
+    return "Could not connect";
+}
+
+/*
+ * What a network's row says under its name while connman works on it, or
+ * after it failed; "" when there is nothing to say (the row shows the
+ * security then). connecting: libconnman-qt's, which is also true while a
+ * Connect it sent has not been answered yet.
+ */
+function rowStatus(state, error, connecting) {
+    switch (state) {
+    case "association":
+        return "Connecting\u2026";
+    case "configuration":
+        return "Getting an IP address\u2026";
+    case "failure":
+        return failureReason(error);
+    }
+    return connecting ? "Connecting\u2026" : "";
 }

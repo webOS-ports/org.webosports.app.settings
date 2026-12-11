@@ -87,7 +87,16 @@ BasePage {
                     model: wifiModel
 
                     delegate: ItemDelegate {
+                        id: networkRow
                         property NetworkService delegateService: modelData
+                        // modelData goes null while the list rebuilds its rows
+                        readonly property bool hasService: !!delegateService
+                        // What connman is doing with it, or why it failed
+                        readonly property string status: hasService
+                            ? WiFiSecurity.rowStatus(delegateService.state, delegateService.error,
+                                                     delegateService.connecting)
+                            : ""
+                        readonly property bool failed: hasService && delegateService.state === "failure"
 
                         width: parent.width
                         height: Units.gu(6)
@@ -100,33 +109,39 @@ BasePage {
                                 spacing: 0
 
                                 Label {
-                                    text: delegateService.name
-                                    font.bold: delegateService.connected
+                                    text: networkRow.hasService ? delegateService.name : ""
+                                    font.bold: networkRow.hasService && delegateService.connected
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                     font.pixelSize: FontUtils.sizeToPixels("medium")
                                 }
                                 // What the network is secured with, as in
                                 // its info popup: WPA2-Personal, Open...
+                                // While connecting, or after it failed,
+                                // what is happening instead.
                                 Label {
                                     objectName: "wifiSecurityLabel"
-                                    text: WiFiSecurity.securityName(delegateService.securityType,
-                                                                    delegateService.keyManagement)
+                                    text: networkRow.status !== "" ? networkRow.status
+                                          : networkRow.hasService
+                                            ? WiFiSecurity.securityName(delegateService.securityType,
+                                                                        delegateService.keyManagement)
+                                            : ""
+                                    color: networkRow.failed ? Colors.error : palette.windowText
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                     font.pixelSize: FontUtils.sizeToPixels("small")
                                 }
                             }
-                            Label {
-                                id: networkStatus
-                                text: "connecting..."
-                                visible: delegateService.connecting
-                                color: "darkblue"
-                                font.pixelSize: FontUtils.sizeToPixels("small")
+                            BusyIndicator {
+                                objectName: "wifiConnectingIndicator"
+                                running: networkRow.hasService && delegateService.connecting
+                                visible: running
+                                Layout.preferredHeight: Units.gu(3.2)
+                                Layout.preferredWidth: Units.gu(3.2)
                             }
                             Image {
                                 source: "../images/wifi/checkmark.png"
-                                visible: delegateService.connected
+                                visible: networkRow.hasService && delegateService.connected
 
                                 fillMode: Image.PreserveAspectFit
                                 verticalAlignment: Image.AlignVCenter
@@ -136,7 +151,8 @@ BasePage {
                             }
                             Image {
                                 source: "../images/secure-icon.png"
-                                visible: delegateService.securityType !== NetworkService.SecurityNone
+                                visible: networkRow.hasService
+                                         && delegateService.securityType !== NetworkService.SecurityNone
 
                                 fillMode: Image.PreserveAspectFit
                                 verticalAlignment: Image.AlignVCenter
@@ -145,7 +161,9 @@ BasePage {
                                 Layout.preferredWidth: Units.gu(1.5)
                             }
                             Image {
-                                source: "../images/wifi/signal-icon-" + Math.floor(delegateService.strength/25) + ".png"
+                                source: "../images/wifi/signal-icon-"
+                                        + Math.floor((networkRow.hasService ? delegateService.strength : 0) / 25)
+                                        + ".png"
 
                                 fillMode: Image.PreserveAspectFit
                                 verticalAlignment: Image.AlignVCenter
