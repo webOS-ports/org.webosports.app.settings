@@ -49,10 +49,16 @@ Item {
         id: fakeLuna
         property var calls: []
         property var connectReply: ({ "returnValue": true })
+        // Hold the connect reply back, as the adapter does until the
+        // network is joined or refuses; answer() sends it.
+        property bool holdReply: false
+        property var held: null
 
         function call(uri, args, onReply, onError) {
             calls.push({ "uri": uri, "request": JSON.parse(args) });
-            if (uri === "luna://com.webos.service.wifi/connect")
+            if (uri === "luna://com.webos.service.wifi/connect" && holdReply)
+                held = onReply;
+            else if (uri === "luna://com.webos.service.wifi/connect")
                 onReply({ "payload": JSON.stringify(connectReply) });
             else
                 onError("unrecognized call: " + uri);
@@ -81,6 +87,8 @@ Item {
             join.luna = fakeLuna;
             fakeLuna.calls = [];
             fakeLuna.connectReply = { "returnValue": true };
+            fakeLuna.holdReply = false;
+            fakeLuna.held = null;
             connectSpy.clear();
         }
 
@@ -189,6 +197,33 @@ Item {
             child("joinButton").clicked();
             verify(join.opened, "the popup closed on a refusal");
             verify(child("joinMessage").text.indexOf("Invalid parameters") >= 0);
+        }
+
+        // The form stays up while the network is joined: it shows that it
+        // is, and then why it was refused.
+        function test_joiningIsShown() {
+            fakeLuna.holdReply = true;
+            join.openEnterprise("Corp");
+            tryCompare(join, "opened", true, 2000);
+            var busy = child("joinBusy");
+            var indicator = child("joinBusyIndicator");
+            verify(!busy.visible);
+            verify(!indicator.running);
+            fillPeap();
+            findChild(child("enterpriseFields"), "domain").text = "radius.example.org";
+            child("joinButton").clicked();
+            verify(fakeLuna.held !== null, "no connect was sent");
+            verify(busy.visible, "nothing says the network is being joined");
+            verify(indicator.running);
+            verify(!child("joinMessage").visible);
+            verify(!child("joinButton").enabled);
+            fakeLuna.held({ "payload": JSON.stringify({ "returnValue": false, "errorCode": 11,
+                "errorText": "The network did not accept the sign-in details" }) });
+            verify(!busy.visible);
+            verify(!indicator.running);
+            verify(child("joinMessage").visible);
+            verify(child("joinMessage").text.indexOf("did not accept") >= 0);
+            verify(join.opened);
         }
 
         function test_addHiddenNetwork() {

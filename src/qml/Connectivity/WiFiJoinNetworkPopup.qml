@@ -222,6 +222,28 @@ Popup {
             ScrollIndicator.vertical: ScrollIndicator { }
         }
 
+        // The form stays up until the network is joined or refuses, which
+        // takes seconds for an 802.1X network: say it is being joined.
+        RowLayout {
+            objectName: "joinBusy"
+            Layout.fillWidth: true
+            visible: joinPopup.busy
+            spacing: Units.gu(1)
+
+            BusyIndicator {
+                objectName: "joinBusyIndicator"
+                running: joinPopup.busy
+                Layout.preferredWidth: Units.gu(3)
+                Layout.preferredHeight: Units.gu(3)
+            }
+            Label {
+                Layout.fillWidth: true
+                text: joinPopup.adding ? "Saving\u2026" : "Connecting\u2026"
+                color: Colors.secondaryText
+                font.pixelSize: FontUtils.sizeToPixels("small")
+            }
+        }
+
         Label {
             objectName: "joinMessage"
             Layout.fillWidth: true
