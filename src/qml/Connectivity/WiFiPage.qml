@@ -30,6 +30,8 @@ import LunaNext.Common 0.1
 import Connman 0.2
 import LuneOS.Forms 1.0
 
+import "WiFiSecurity.js" as WiFiSecurity
+
 BasePage {
     id: wifiPageId
 
@@ -93,12 +95,27 @@ BasePage {
                         RowLayout {
                             anchors.fill: parent
 
-                            Label {
-                                height: parent.height
-                                text: delegateService.name
-                                font.bold: delegateService.connected
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                font.pixelSize: FontUtils.sizeToPixels("medium")
+                                spacing: 0
+
+                                Label {
+                                    text: delegateService.name
+                                    font.bold: delegateService.connected
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                    font.pixelSize: FontUtils.sizeToPixels("medium")
+                                }
+                                // What the network is secured with, as in
+                                // its info popup: WPA2-Personal, Open...
+                                Label {
+                                    objectName: "wifiSecurityLabel"
+                                    text: WiFiSecurity.securityName(delegateService.securityType,
+                                                                    delegateService.keyManagement)
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                    font.pixelSize: FontUtils.sizeToPixels("small")
+                                }
                             }
                             Label {
                                 id: networkStatus

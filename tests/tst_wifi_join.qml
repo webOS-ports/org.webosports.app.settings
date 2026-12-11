@@ -263,5 +263,17 @@ Item {
                                            "Servers": ["proxy.example.org:3128"],
                                            "Excludes": ["localhost", ".example.org"] });
         }
+
+        // The list says what each network is secured with, under its name.
+        function test_listShowsSecurity() {
+            var item = row();
+            var label = findChild(item, "wifiSecurityLabel");
+            verify(label !== null);
+            item.delegateService.securityType = NetworkService.SecurityNone;
+            compare(label.text, "Open");
+            item.delegateService.securityType = NetworkService.SecurityIEEE802;
+            compare(label.text, "WPA/WPA2/WPA3-Enterprise");
+            verify(label.visible);
+        }
     }
 }
