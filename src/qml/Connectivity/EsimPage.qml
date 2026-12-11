@@ -52,6 +52,19 @@ BasePage {
     // Progress of a download, fed by the downloadProfile subscription
     property string downloadStage: ""
 
+    /*
+     * The getStatus subscription. It ends when the service goes away - a
+     * restart of the adapter, an update - with a last reply saying so, and
+     * nothing would take it out again: the page said "No eUICC" until it was
+     * closed and opened. So an ended subscription is taken out again, after
+     * a second, then two, four, up to half a minute while the service stays
+     * away; a status from it starts the wait over.
+     */
+    property var _statusCall: null
+    property int _resubscribeDelay: 0
+    readonly property int _resubscribeFirstMs: 1000
+    readonly property int _resubscribeMaxMs: 30000
+
     Component.onCompleted: {
         // SwipeView does not reliably start on the first page on its own, so
         // say so explicitly - the tab strip syncs the view from here
@@ -61,13 +74,24 @@ BasePage {
     }
 
     function subscribeStatus() {
-        luna.subscribe("luna://com.webos.service.esim/getStatus",
-                       JSON.stringify({"subscribe": true}),
-                       onStatusChanged, _handleGetError);
+        // Gone already when the hub ended it; not when the service refused
+        if (_statusCall && typeof _statusCall.cancel === "function")
+            _statusCall.cancel();
+        _statusCall = null;
+        _statusCall = luna.subscribe("luna://com.webos.service.esim/getStatus",
+                                     JSON.stringify({"subscribe": true}),
+                                     onStatusChanged, _handleGetError);
     }
 
     function onStatusChanged(message) {
         var response = JSON.parse(message.payload);
+
+        // The hub's last word when the service went down, or a refusal
+        if (response.returnValue === false) {
+            _statusLost();
+            return;
+        }
+        _resubscribeDelay = 0;
 
         esimAvailable = response.available === true;
         slotCount = response.slotCount !== undefined ? response.slotCount : 1;
@@ -83,7 +107,16 @@ BasePage {
     }
 
     function _handleGetError(message) {
+        _statusLost();
+    }
+
+    function _statusLost() {
         esimAvailable = false;
+        _resubscribeDelay = _resubscribeDelay > 0
+                ? Math.min(_resubscribeDelay * 2, _resubscribeMaxMs)
+                : _resubscribeFirstMs;
+        statusResubscribeTimerId.interval = _resubscribeDelay;
+        statusResubscribeTimerId.restart();
     }
 
     function refreshChipInfo() {
@@ -355,6 +388,12 @@ BasePage {
                           nextFrame();
                       });
         });
+    }
+
+    Timer {
+        id: statusResubscribeTimerId
+        repeat: false
+        onTriggered: esimPageId.subscribeStatus()
     }
 
     Timer {
