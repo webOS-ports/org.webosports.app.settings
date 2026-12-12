@@ -80,6 +80,9 @@ Item {
         property var join: null
 
         function init() {
+            // A name the page cannot resolve leaves a binding unset, as an
+            // unqualified palette did on the device
+            failOnWarning(/ReferenceError/);
             page = createTemporaryObject(pageComponent, root);
             verify(page !== null, "the page did not load");
             join = findChild(page, "joinPopup");

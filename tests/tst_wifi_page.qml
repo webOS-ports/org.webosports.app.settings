@@ -57,6 +57,9 @@ Item {
         property var page: null
 
         function init() {
+            // A name the page cannot resolve leaves a binding unset, as an
+            // unqualified palette did on the device
+            failOnWarning(/ReferenceError/);
             page = createTemporaryObject(pageComponent, root);
             verify(page !== null, "the page did not load");
             disconnectSpy.clear();
@@ -103,6 +106,8 @@ Item {
             var security = line.text;
             verify(security !== "");
             verify(!spinner.visible);
+            // LuneOS.Forms Colors.text: a colour the device's Qt can resolve
+            verify(Qt.colorEqual(line.color, "#2a2929"), "security in the text colour");
 
             item.delegateService.connecting = true;
             item.delegateService.state = "association";
@@ -122,7 +127,7 @@ Item {
             item.delegateService.error = "";
             item.delegateService.state = "idle";
             tryCompare(line, "text", security);
-            verify(!Qt.colorEqual(line.color, "#be0003"));
+            verify(Qt.colorEqual(line.color, "#2a2929"), "back in the text colour");
         }
 
         // connman refused the Connect with InProgress: the page says so and

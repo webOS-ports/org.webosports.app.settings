@@ -138,7 +138,7 @@ Column {
             Layout.fillWidth: true
             elide: Text.ElideMiddle
             text: fields.caFile !== "" ? fields._fileName(fields.caFile) : "No file chosen"
-            color: fields.caFile !== "" ? palette.text : Colors.secondaryText
+            color: fields.caFile !== "" ? Colors.text : Colors.secondaryText
         }
         Button {
             text: "Choose..."
@@ -183,7 +183,7 @@ Column {
             Layout.fillWidth: true
             elide: Text.ElideMiddle
             text: fields.clientCert !== "" ? fields._fileName(fields.clientCert) : "No file chosen"
-            color: fields.clientCert !== "" ? palette.text : Colors.secondaryText
+            color: fields.clientCert !== "" ? Colors.text : Colors.secondaryText
         }
         Button {
             text: "Choose..."
@@ -214,7 +214,7 @@ Column {
             elide: Text.ElideMiddle
             text: fields.clientKey !== "" ? fields._fileName(fields.clientKey)
                                           : "In the certificate's file"
-            color: fields.clientKey !== "" ? palette.text : Colors.secondaryText
+            color: fields.clientKey !== "" ? Colors.text : Colors.secondaryText
         }
         Button {
             text: "Choose..."

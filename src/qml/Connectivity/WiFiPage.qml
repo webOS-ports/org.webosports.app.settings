@@ -126,7 +126,7 @@ BasePage {
                                             ? WiFiSecurity.securityName(delegateService.securityType,
                                                                         delegateService.keyManagement)
                                             : ""
-                                    color: networkRow.failed ? Colors.error : palette.windowText
+                                    color: networkRow.failed ? Colors.error : Colors.text
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                     font.pixelSize: FontUtils.sizeToPixels("small")
