@@ -25,6 +25,7 @@ import LunaNext.Common 0.1
 import Connman 0.2
 
 import "../Common"
+import "WiFiSecurity.js" as WiFiSecurity
 import LuneOS.Forms 1.0
 
 /*
@@ -202,15 +203,38 @@ BasePage {
                     }
                 }
 
+                /*
+                 * WPA2, WPA3, or both side by side for phones that do not
+                 * know WPA3 yet - connman's TetheringSecurity, which only
+                 * LuneOS's connman has; without it the hotspot is WPA2 and
+                 * there is nothing to choose.
+                 */
+                HorizontalSeparator {
+                    width: parent.width
+                    visible: hotspotSecurity.visible
+                }
+                LabelAndSelector {
+                    id: hotspotSecurity
+                    objectName: "hotspotSecurity"
+                    readonly property string current:
+                        typeof wifiTechnology.tetheringSecurity === "string"
+                        ? wifiTechnology.tetheringSecurity : ""
+                    visible: current !== ""
+                    label: "Security"
+                    model: WiFiSecurity.hotspotSecurities.map(function (s) { return s.text; })
+                    values: WiFiSecurity.hotspotSecurities.map(function (s) { return s.value; })
+                    value: current
+                    onChosen: (v) => wifiTechnology.tetheringSecurity = v
+                }
+
                 HorizontalSeparator {
                     width: parent.width
                 }
 
                 /*
                  * The hotspot as a QR code, for another phone to join from
-                 * its camera. connman's hotspot is always WPA2 with the
-                 * password above, which this page shows anyway, so no
-                 * passcode is asked for here.
+                 * its camera, with the password above, which this page shows
+                 * anyway, so no passcode is asked for here.
                  */
                 Button {
                     objectName: "hotspotShareButton"
@@ -220,7 +244,7 @@ BasePage {
                              && wifiTechnology.tetheringPassphrase.length >= 8
                     onClicked: hotspotSharePopup.show({
                         "ssid": wifiTechnology.tetheringId,
-                        "security": "psk",
+                        "security": WiFiSecurity.hotspotQrSecurity(hotspotSecurity.current),
                         "passphrase": wifiTechnology.tetheringPassphrase,
                         "hidden": false
                     })

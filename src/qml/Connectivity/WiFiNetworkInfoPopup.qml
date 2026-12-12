@@ -28,6 +28,7 @@ import Connman 0.2
 import LuneOS.Service 1.0
 
 import "../Common"
+import "WiFiSecurity.js" as WiFiSecurity
 import LuneOS.Forms 1.0
 
 /*
@@ -69,9 +70,11 @@ Popup {
 
     /*
      * The page's LunaService, for the two things connman structurally cannot
-     * answer. Optional: without it the rows those feed simply do not appear.
+     * answer, and for forgetting an 802.1X network. Optional: without it
+     * the rows those feed simply do not appear. A var, so that tests can
+     * hand in a stand-in.
      */
-    property LunaService luna: null
+    property var luna: null
 
     /*
      * com.palm.wifi/getstatus's apInfo. ConnMan normalises Strength to a
@@ -100,17 +103,22 @@ Popup {
      * object behind it goes away, so rather than keep showing a frozen page
      * of a network that no longer exists, close.
      */
-    onServiceChanged: if (!service) close();
+    onServiceChanged: {
+        confirmForget = false;
+        if (!service)
+            close();
+    }
 
-    // "psk" and friends off the wire are not what you want to read.
-    function _securityName(securityType) {
-        switch (securityType) {
-        case NetworkService.SecurityNone:    return "Open (none)";
-        case NetworkService.SecurityWEP:     return "WEP";
-        case NetworkService.SecurityPSK:     return "WPA/WPA2 Personal";
-        case NetworkService.SecurityIEEE802: return "802.1X Enterprise";
-        default:                             return "";
-        }
+    // Forget was pressed once on the network in use: the next press forgets it
+    property bool confirmForget: false
+
+    /*
+     * "psk" and friends off the wire are not what you want to read. With
+     * connman's KeyManagement (LuneOS's connman, and a libconnman-qt that
+     * has keyManagement) the name says which of WPA2 and WPA3 it is.
+     */
+    function _securityName(service) {
+        return WiFiSecurity.securityName(service.securityType, service.keyManagement);
     }
 
     /*
@@ -169,6 +177,52 @@ Popup {
     }
 
     readonly property bool forgettable: !!service && (service.saved || service.favorite)
+
+    /*
+     * remove() drops the stored passphrase and disconnects. An 802.1X
+     * network was set up by the wifi service as a provisioning file, which
+     * connman will not remove (the service is immutable), so the wifi
+     * service's profile for it is deleted too: that takes the file with it.
+     * A network joined with a passphrase can have a profile as well.
+     */
+    function forget() {
+        var forgotten = service;
+        if (!forgotten)
+            return;
+        // Forgetting the network in use drops the connection and its
+        // password: only on a second press.
+        if (forgotten.connected && !confirmForget) {
+            confirmForget = true;
+            return;
+        }
+        confirmForget = false;
+        var ssid = forgotten.name;
+        console.info("Wi-Fi: forgetting", ssid, forgotten.path);
+        forgotten.remove();
+        _deleteProfiles(luna, ssid);
+        close();
+    }
+
+    function _deleteProfiles(bus, ssid) {
+        if (!bus || !ssid)
+            return;
+        var ignore = function () {};
+        bus.call("luna://com.webos.service.wifi/getprofilelist", "{}", function (message) {
+            var reply = null;
+            try {
+                reply = JSON.parse(message.payload);
+            } catch (e) {
+                return;
+            }
+            var list = reply && reply.returnValue && reply.profileList ? reply.profileList : [];
+            for (var i = 0; i < list.length; ++i) {
+                var profile = list[i] ? list[i].wifiProfile : null;
+                if (profile && profile.ssid === ssid && profile.profileId !== undefined)
+                    bus.call("luna://com.webos.service.wifi/deleteprofile",
+                             JSON.stringify({ "profileId": profile.profileId }), ignore, ignore);
+            }
+        }, ignore);
+    }
     // A saved network a passphrase joins: one a QR code can describe.
     readonly property bool shareable: forgettable && service.securityType !== NetworkService.SecurityIEEE802
                                       && service.name !== ""
@@ -196,12 +250,37 @@ Popup {
     property string editDns1: ""
     property string editDns2: ""
 
+    /*
+     * The proxy being edited, as WiFiSecurity.proxyForm has it. Like the
+     * addressing, seeded on opening and not bound to the service.
+     */
+    property var editProxy: WiFiSecurity.proxyForm({})
+    readonly property string proxyProblem: WiFiSecurity.proxyProblem(editProxy)
+    readonly property bool proxyDirty: !!service && configurable
+        && JSON.stringify(WiFiSecurity.proxyConfig(editProxy))
+           !== JSON.stringify(WiFiSecurity.proxyConfig(WiFiSecurity.proxyForm(service.proxyConfig)))
+
+    function _setProxy(key, value) {
+        var form = {};
+        for (var k in editProxy)
+            form[k] = editProxy[k];
+        form[key] = value;
+        editProxy = form;
+    }
+
+    function _applyProxy() {
+        if (service && proxyDirty && proxyProblem === "")
+            service.proxyConfig = WiFiSecurity.proxyConfig(editProxy);
+    }
+
     onOpened: {
         _loadIpConfig();
+        editProxy = WiFiSecurity.proxyForm(service ? service.proxyConfig : {});
         _subscribeApInfo();
     }
 
     onClosed: {
+        confirmForget = false;
         // Nothing on screen to keep it fresh for, and getstatus pushes on
         // every signal change - subscribe() hands back the call itself to
         // cancel, there is no token to keep.
@@ -350,7 +429,7 @@ Popup {
                 ? service.strength + "% (" + dbm + " dBm)"
                 : service.strength + "%");
 
-        _addRow(rows, "Security", _securityName(service.securityType));
+        _addRow(rows, "Security", _securityName(service));
         // Only meaningful on a secured network, and connman leaves it empty
         // until it has associated and knows the cipher in use.
         _addRow(rows, "Encryption", service.encryptionMode.toUpperCase());
@@ -630,6 +709,94 @@ Popup {
                 }
 
                 /*
+                 * A proxy for this network: none, one typed in, or one the
+                 * network names itself - a PAC file at an address, or found
+                 * through WPAD when there is no address. connman hands it to
+                 * the browsers through its PACRunner.
+                 */
+                GroupBox {
+                    objectName: "wifiProxyBox"
+                    width: parent.width
+                    title: "Proxy"
+                    visible: networkInfoPopup.configurable
+
+                    Column {
+                        width: parent.width
+
+                        LabelAndSelector {
+                            objectName: "wifiProxyMode"
+                            label: "Proxy"
+                            model: ["None", "Manual", "Automatic"]
+                            values: ["none", "manual", "auto"]
+                            value: networkInfoPopup.editProxy.mode
+                            onChosen: (v) => networkInfoPopup._setProxy("mode", v)
+                        }
+                        Column {
+                            width: parent.width
+                            visible: networkInfoPopup.editProxy.mode === "manual"
+
+                            HorizontalSeparator { width: parent.width }
+                            LabelAndTextField {
+                                objectName: "wifiProxyHost"
+                                width: parent.width
+                                label: "Host"
+                                text: networkInfoPopup.editProxy.host
+                                placeholderText: "proxy.example.com"
+                                acceptable: WiFiSecurity.proxyProblem({ "mode": "manual", "port": "",
+                                    "host": networkInfoPopup.editProxy.host }) === ""
+                                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                                                  | Qt.ImhUrlCharactersOnly
+                                onEdited: (value) => networkInfoPopup._setProxy("host", value)
+                            }
+                            HorizontalSeparator { width: parent.width }
+                            LabelAndTextField {
+                                objectName: "wifiProxyPort"
+                                width: parent.width
+                                label: "Port"
+                                text: networkInfoPopup.editProxy.port
+                                placeholderText: "8080"
+                                inputMethodHints: Qt.ImhDigitsOnly
+                                onEdited: (value) => networkInfoPopup._setProxy("port", value)
+                            }
+                            HorizontalSeparator { width: parent.width }
+                            LabelAndTextField {
+                                objectName: "wifiProxyBypass"
+                                width: parent.width
+                                label: "Bypass for"
+                                text: networkInfoPopup.editProxy.bypass
+                                placeholderText: "example.com, localhost"
+                                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                                onEdited: (value) => networkInfoPopup._setProxy("bypass", value)
+                            }
+                        }
+                        Column {
+                            width: parent.width
+                            visible: networkInfoPopup.editProxy.mode === "auto"
+
+                            HorizontalSeparator { width: parent.width }
+                            LabelAndTextField {
+                                objectName: "wifiProxyPac"
+                                width: parent.width
+                                label: "PAC URL"
+                                text: networkInfoPopup.editProxy.pacUrl
+                                placeholderText: "found automatically"
+                                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                                                  | Qt.ImhUrlCharactersOnly
+                                onEdited: (value) => networkInfoPopup._setProxy("pacUrl", value)
+                            }
+                        }
+                        Label {
+                            width: parent.width
+                            visible: networkInfoPopup.proxyProblem !== ""
+                            wrapMode: Text.WordWrap
+                            font.pixelSize: FontUtils.sizeToPixels("small")
+                            color: "red"
+                            text: networkInfoPopup.proxyProblem
+                        }
+                    }
+                }
+
+                /*
                  * Only a network the device has stored has anything to decide:
                  * one it has never joined is not going to be auto-connected to
                  * and cannot be forgotten either.
@@ -707,22 +874,31 @@ Popup {
             }
         }
 
+        Label {
+            objectName: "forgetConfirmText"
+            Layout.fillWidth: true
+            visible: networkInfoPopup.confirmForget
+            wrapMode: Text.WordWrap
+            color: Colors.error
+            font.pixelSize: FontUtils.sizeToPixels("small")
+            text: "You are connected to " + (networkInfoPopup.service ? networkInfoPopup.service.name : "")
+                  + ". Press Forget again to disconnect and forget it and its password."
+        }
+
         RowLayout {
             Layout.fillWidth: true
             spacing: Units.gu(1)
 
             Button {
+                objectName: "forgetButton"
                 Layout.fillWidth: true
                 visible: networkInfoPopup.forgettable
-                text: "Forget network"
+                // Which network: the popup's heading is easy to read past
+                text: "Forget " + (networkInfoPopup.service ? networkInfoPopup.service.name : "")
                 LuneOSButton.mainColor: LuneOSButton.negativeColor
                 LuneOSButton.textColor: "white"
-                // remove() drops the stored passphrase and disconnects, so
-                // there is nothing left on this page to come back to.
-                onClicked: {
-                    networkInfoPopup.service.remove();
-                    networkInfoPopup.close();
-                }
+                // Nothing is left on this page to come back to.
+                onClicked: networkInfoPopup.forget()
             }
             /*
              * Legacy's "Done" wrote the static IP out and left, so this is
@@ -732,14 +908,17 @@ Popup {
              */
             Button {
                 Layout.fillWidth: true
-                text: networkInfoPopup.ipConfigDirty ? "Save" : "Done"
-                enabled: !networkInfoPopup.ipConfigDirty
-                         || !networkInfoPopup.manualAddressing
-                         || networkInfoPopup.manualEntryValid
+                objectName: "wifiInfoDoneButton"
+                text: networkInfoPopup.ipConfigDirty || networkInfoPopup.proxyDirty ? "Save" : "Done"
+                enabled: (!networkInfoPopup.ipConfigDirty
+                          || !networkInfoPopup.manualAddressing
+                          || networkInfoPopup.manualEntryValid)
+                         && (!networkInfoPopup.proxyDirty || networkInfoPopup.proxyProblem === "")
                 LuneOSButton.mainColor: LuneOSButton.affirmativeColor
                 onClicked: {
                     if (networkInfoPopup.ipConfigDirty)
                         networkInfoPopup._applyIpConfig();
+                    networkInfoPopup._applyProxy();
                     networkInfoPopup.close();
                 }
             }

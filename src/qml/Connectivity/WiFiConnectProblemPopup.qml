@@ -106,6 +106,8 @@ Popup {
         case "auth-failed":
         case "login-failed":
             return "The network did not accept the credentials.";
+        case "certificate-failed":
+            return "The network's certificate could not be verified. Check the CA certificate and the domain.";
         case "dhcp-failed":
             return "The network did not give out an address.";
         case "out-of-range":
