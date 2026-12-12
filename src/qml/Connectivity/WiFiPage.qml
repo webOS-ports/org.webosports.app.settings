@@ -31,17 +31,65 @@ import Connman 0.2
 import LuneOS.Forms 1.0
 
 import "WiFiSecurity.js" as WiFiSecurity
+import "WiFiOrder.js" as WiFiOrder
 
 BasePage {
     id: wifiPageId
 
     TechnologyModel {
         id: wifiModel
+        objectName: "wifiTechnologyModel"
         name: "wifi"
+    }
+
+    /*
+     * What the list shows: wifiModel's networks in WiFiOrder's order, which
+     * a scan does not change. Kept in step by moves, so a row's delegate
+     * survives a reorder, and not changed at all while a finger is on a
+     * row: a hold opens the network that was under the finger.
+     */
+    ListModel {
+        id: orderedNetworks
+        objectName: "orderedNetworks"
+    }
+    property bool rowHeld: false
+    onRowHeldChanged: if (!rowHeld) reorderNetworks()
+
+    function reorderNetworks() {
+        Qt.callLater(_applyNetworkOrder);
+    }
+
+    function _applyNetworkOrder() {
+        if (rowHeld)
+            return;
+        var current = [], all = [];
+        for (var i = 0; i < orderedNetworks.count; ++i)
+            current.push(orderedNetworks.get(i).service);
+        for (var k = 0; k < wifiModel.count; ++k)
+            all.push(wifiModel.get(k));
+        var steps = WiFiOrder.plan(current, WiFiOrder.sorted(all));
+        for (var s = 0; s < steps.length; ++s) {
+            var step = steps[s];
+            if (step.op === "insert")
+                orderedNetworks.insert(step.index, { "service": step.item });
+            else if (step.op === "move")
+                orderedNetworks.move(step.from, step.to, 1);
+            else
+                orderedNetworks.remove(step.index, step.count);
+        }
+    }
+
+    Connections {
+        target: wifiModel
+        function onCountChanged() { wifiPageId.reorderNetworks(); }
+        function onRowsInserted() { wifiPageId.reorderNetworks(); }
+        function onRowsRemoved() { wifiPageId.reorderNetworks(); }
+        function onModelReset() { wifiPageId.reorderNetworks(); }
     }
 
     Component.onCompleted: {
         retrieveProperties();
+        reorderNetworks();
     }
 
     pageActionHeaderComponent: Component {
@@ -84,11 +132,17 @@ BasePage {
                     Layout.fillHeight: true
                     clip: true
 
-                    model: wifiModel
+                    model: orderedNetworks
 
                     delegate: ItemDelegate {
                         id: networkRow
-                        property NetworkService delegateService: modelData
+                        objectName: hasService ? "wifiRow:" + delegateService.name : "wifiRow"
+                        property NetworkService delegateService: model.service
+                        // A network's place in the order: when it changes
+                        // (joined, saved, forgotten), the list is reordered
+                        readonly property string orderKey: hasService
+                            ? WiFiOrder.group(delegateService) + "\n" + delegateService.name : ""
+                        onOrderKeyChanged: wifiPageId.reorderNetworks()
                         // modelData goes null while the list rebuilds its rows
                         readonly property bool hasService: !!delegateService
                         // What connman is doing with it, or why it failed
@@ -221,7 +275,11 @@ BasePage {
 
                             longPressThreshold: 0.8
 
-                            onPressedChanged: if (pressed) networkTap.heldOpen = false
+                            onPressedChanged: {
+                                if (pressed)
+                                    networkTap.heldOpen = false;
+                                wifiPageId.rowHeld = pressed;
+                            }
 
                             onLongPressed: {
                                 networkTap.heldOpen = true;

@@ -103,7 +103,14 @@ Popup {
      * object behind it goes away, so rather than keep showing a frozen page
      * of a network that no longer exists, close.
      */
-    onServiceChanged: if (!service) close();
+    onServiceChanged: {
+        confirmForget = false;
+        if (!service)
+            close();
+    }
+
+    // Forget was pressed once on the network in use: the next press forgets it
+    property bool confirmForget: false
 
     /*
      * "psk" and friends off the wire are not what you want to read. With
@@ -182,7 +189,15 @@ Popup {
         var forgotten = service;
         if (!forgotten)
             return;
+        // Forgetting the network in use drops the connection and its
+        // password: only on a second press.
+        if (forgotten.connected && !confirmForget) {
+            confirmForget = true;
+            return;
+        }
+        confirmForget = false;
         var ssid = forgotten.name;
+        console.info("Wi-Fi: forgetting", ssid, forgotten.path);
         forgotten.remove();
         _deleteProfiles(luna, ssid);
         close();
@@ -265,6 +280,7 @@ Popup {
     }
 
     onClosed: {
+        confirmForget = false;
         // Nothing on screen to keep it fresh for, and getstatus pushes on
         // every signal change - subscribe() hands back the call itself to
         // cancel, there is no token to keep.
@@ -858,14 +874,27 @@ Popup {
             }
         }
 
+        Label {
+            objectName: "forgetConfirmText"
+            Layout.fillWidth: true
+            visible: networkInfoPopup.confirmForget
+            wrapMode: Text.WordWrap
+            color: Colors.error
+            font.pixelSize: FontUtils.sizeToPixels("small")
+            text: "You are connected to " + (networkInfoPopup.service ? networkInfoPopup.service.name : "")
+                  + ". Press Forget again to disconnect and forget it and its password."
+        }
+
         RowLayout {
             Layout.fillWidth: true
             spacing: Units.gu(1)
 
             Button {
+                objectName: "forgetButton"
                 Layout.fillWidth: true
                 visible: networkInfoPopup.forgettable
-                text: "Forget network"
+                // Which network: the popup's heading is easy to read past
+                text: "Forget " + (networkInfoPopup.service ? networkInfoPopup.service.name : "")
                 LuneOSButton.mainColor: LuneOSButton.negativeColor
                 LuneOSButton.textColor: "white"
                 // Nothing is left on this page to come back to.

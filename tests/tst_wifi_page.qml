@@ -66,14 +66,46 @@ Item {
             connectSpy.clear();
         }
 
+        function list() {
+            var l = findChild(page, "wifiList");
+            verify(l !== null);
+            tryVerify(function() { return l.count >= 3; }, 2000);
+            // The delegates come with the list's first layout.
+            tryVerify(function() { return l.itemAtIndex(2) !== null; }, 2000);
+            return l;
+        }
+
+        // The networks in the list, top to bottom.
+        function rowNames() {
+            var l = list(), out = [];
+            for (var i = 0; i < l.count; ++i) {
+                var item = l.itemAtIndex(i);
+                out.push(item && item.delegateService ? item.delegateService.name : "");
+            }
+            return out;
+        }
+
+        function rowOf(name) {
+            var l = list();
+            for (var i = 0; i < l.count; ++i) {
+                var item = l.itemAtIndex(i);
+                if (item && item.delegateService && item.delegateService.name === name)
+                    return item;
+            }
+            fail("no row for " + name);
+        }
+
+        function serviceNamed(name) {
+            var model = findChild(page, "wifiTechnologyModel");
+            for (var i = 0; i < model.count; ++i)
+                if (model.get(i).name === name)
+                    return model.get(i);
+            return null;
+        }
+
         // The row of a network that is not connected ("Someone else's wifi").
         function row() {
-            var list = findChild(page, "wifiList");
-            verify(list !== null);
-            tryVerify(function() { return list.count >= 2; }, 2000);
-            // The delegates come with the list's first layout.
-            tryVerify(function() { return list.itemAtIndex(1) !== null; }, 2000);
-            var item = list.itemAtIndex(1);
+            var item = rowOf("Someone else's wifi");
             verify(!item.delegateService.connected);
             item.delegateService.connecting = false;
             item.delegateService.lastConnectError = "";
@@ -98,6 +130,56 @@ Item {
         // While connman works on a network its row has a spinner and says
         // what is going on; a failure says why, in the error colour; then
         // the row goes back to the network's security.
+        // In use first, then saved, then the rest, each by name.
+        function test_listOrder() {
+            compare(rowNames(), ["My Own Wifi", "OpenBar Wifi", "Someone else's wifi"]);
+        }
+
+        // A scan moves strengths, and connman's order with them: the list
+        // stays as it is.
+        function test_scanDoesNotReorder() {
+            var before = rowNames();
+            var first = rowOf("OpenBar Wifi");
+            serviceNamed("OpenBar Wifi").strength = 5;
+            serviceNamed("Someone else's wifi").strength = 99;
+            findChild(page, "wifiTechnologyModel").move(2, 1, 1);
+            wait(50);
+            compare(rowNames(), before);
+            compare(rowOf("OpenBar Wifi"), first, "the row was rebuilt");
+        }
+
+        // A network that is joined goes up among the networks in use.
+        function test_joinedNetworkMovesUp() {
+            var row = rowOf("Someone else's wifi");
+            serviceNamed("Someone else's wifi").state = "association";
+            tryVerify(function () {
+                return rowNames().join("|") === "My Own Wifi|Someone else's wifi|OpenBar Wifi";
+            }, 1000);
+            compare(rowOf("Someone else's wifi"), row, "moved, not rebuilt");
+        }
+
+        // While a finger is on a row nothing moves: the hold opens the
+        // network that was under it, however the networks changed. Then
+        // the list catches up.
+        function test_holdKeepsRowsStill() {
+            var held = rowOf("Someone else's wifi");
+            var x = held.width / 2, y = held.height / 2;
+            mousePress(held, x, y);
+            // Saved meanwhile, it would go above OpenBar Wifi
+            serviceNamed("Someone else's wifi").saved = true;
+            wait(100);
+            compare(rowNames(), ["My Own Wifi", "OpenBar Wifi", "Someone else's wifi"],
+                    "the rows moved under the finger");
+            var info = findChild(page, "networkInfoPopup");
+            tryCompare(info, "opened", true, 2000);
+            compare(info.service.name, "Someone else's wifi");
+            mouseRelease(held, x, y);
+            tryVerify(function () {
+                return rowNames().join("|") === "My Own Wifi|Someone else's wifi|OpenBar Wifi";
+            }, 1000);
+            info.close();
+        }
+
         function test_rowShowsWhatIsHappening() {
             var item = row();
             var line = findChild(item, "wifiSecurityLabel");
@@ -297,11 +379,11 @@ Item {
             var join = findChild(window._categoryLoader.item, "joinTarget");
             verify(join !== null);
             tryCompare(join, "servicePath", "", 3000);
-            var list = findChild(window._categoryLoader.item, "wifiList");
+            var model = findChild(window._categoryLoader.item, "wifiTechnologyModel");
             var service = null;
-            for (var i = 0; i < list.model.count; ++i)
-                if (list.model.get(i).path === path)
-                    service = list.model.get(i);
+            for (var i = 0; i < model.count; ++i)
+                if (model.get(i).path === path)
+                    service = model.get(i);
             verify(service !== null);
             verify(service.connecting || service.connected, "the window's page did not connect");
             compare(window.launchParams, "", "the launch was not consumed");

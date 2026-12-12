@@ -104,8 +104,12 @@ Item {
         // The row of a network that is not connected ("Someone else's wifi").
         function row() {
             var list = findChild(page, "wifiList");
-            tryVerify(function() { return list.count >= 2 && list.itemAtIndex(1) !== null; }, 2000);
-            var item = list.itemAtIndex(1);
+            tryVerify(function() { return list.count >= 3 && list.itemAtIndex(2) !== null; }, 2000);
+            var item = null;
+            for (var i = 0; i < list.count && !item; ++i)
+                if (list.itemAtIndex(i).delegateService.name === "Someone else's wifi")
+                    item = list.itemAtIndex(i);
+            verify(item !== null);
             item.delegateService.connecting = false;
             connectSpy.target = item.delegateService;
             return item;

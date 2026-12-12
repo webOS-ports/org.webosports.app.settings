@@ -132,6 +132,42 @@ Item {
             compare(fakeLuna.calls.length, 0);
         }
 
+        // The button says which network: the heading is easy to read past.
+        function test_buttonNamesTheNetwork() {
+            var button = findChild(popup.contentItem, "forgetButton");
+            verify(button !== null);
+            compare(button.text, "Forget Corp");
+        }
+
+        // The network in use is only forgotten on a second press.
+        function test_connectedNetworkAsksFirst() {
+            service.connected = true;
+            var note = findChild(popup.contentItem, "forgetConfirmText");
+            verify(!note.visible);
+            popup.forget();
+            compare(service.removed, 0);
+            compare(fakeLuna.calls.length, 0);
+            verify(popup.opened);
+            verify(note.visible);
+            verify(note.text.indexOf("Corp") >= 0);
+            popup.forget();
+            compare(service.removed, 1);
+            compare(fakeLuna.deleted(), [2]);
+            verify(!popup.opened);
+        }
+
+        // The question is for that network, that time.
+        function test_confirmationDoesNotCarryOver() {
+            service.connected = true;
+            popup.forget();
+            verify(popup.confirmForget);
+            popup.close();
+            verify(!popup.confirmForget);
+            popup.open();
+            popup.forget();
+            compare(service.removed, 0);
+        }
+
         function test_listFails() {
             fakeLuna.listFails = true;
             popup.forget();
