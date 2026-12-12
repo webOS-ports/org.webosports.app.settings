@@ -152,7 +152,9 @@ BasePage {
                             : ""
                         readonly property bool failed: hasService && delegateService.state === "failure"
 
-                        width: parent.width
+                        // From the list, not the parent: a row on its way
+                        // out has none
+                        width: ListView.view ? ListView.view.width : 0
                         height: Units.gu(6)
 
                         RowLayout {

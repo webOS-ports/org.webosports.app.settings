@@ -148,6 +148,17 @@ Item {
             compare(rowOf("OpenBar Wifi"), first, "the row was rebuilt");
         }
 
+        // Networks that go away, as all do when Wi-Fi is turned off, take
+        // their rows with them, and a row on its way out does not read the
+        // size of a parent it no longer has.
+        function test_goneNetworksLeaveQuietly() {
+            failOnWarning(/TypeError/);
+            var l = list();
+            findChild(page, "wifiTechnologyModel").powered = false;
+            tryCompare(l, "count", 0, 1000);
+            wait(50);
+        }
+
         // A network that is joined goes up among the networks in use.
         function test_joinedNetworkMovesUp() {
             var row = rowOf("Someone else's wifi");
