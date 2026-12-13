@@ -80,6 +80,8 @@ BasePage {
     property string keyboardSize: "M"
     //! The key click sound, stored as the keyboard's keyPressFeedback (the name the keyboard and Sounds & Alerts' Keyboard Clicks read). Off when unset, as the keyboard reads it.
     property bool keyPressSoundFeedback: false
+    //! A physical keyboard's Shift: one tap capitalises the next letter. On when unset, as the keyboard reads it.
+    property bool stickyShift: true
 
     /*
      * The physical keyboard, from com.webos.service.ime rather than the
@@ -629,6 +631,33 @@ BasePage {
                     }
                     onToggled: pageRoot.setOnScreenKeyboardForced(checked)
                 }
+
+                HorizontalSeparator {
+                    width: parent.width
+                    visible: stickyShiftSwitch.visible
+                }
+
+                /*
+                 * A keyboard's own Shift, so not where a keypad is all there
+                 * is: the same test as Type on the Keypad, the other way round.
+                 * This one is a preference - the keyboard reads stickyShift
+                 * from the same object as the switches at the top.
+                 */
+                LabelAndSwitch {
+                    id: stickyShiftSwitch
+                    objectName: "stickyShiftSwitch"
+                    label: "Sticky Shift"
+                    visible: !keypadCountsSwitch.visible
+
+                    checked: pageRoot.stickyShift
+                    Connections {
+                        target: pageRoot
+                        function onStickyShiftChanged() {
+                            stickyShiftSwitch.checked = pageRoot.stickyShift;
+                        }
+                    }
+                    onToggled: pageRoot.setKeyboardPreference("stickyShift", checked)
+                }
             }
         }
 
@@ -647,6 +676,12 @@ BasePage {
                   : "The on-screen keyboard stays out of the way while a physical"
                     + " keyboard is attached. Turn it on to reach characters the keys"
                     + " do not have. The suggestion strip is shown either way."
+        }
+
+        ExplanationText {
+            visible: pageRoot.hardwareKeyboardPresent && stickyShiftSwitch.visible
+            text: "With Sticky Shift, one press of Shift makes the next letter a"
+                  + " capital. Shift twice is Caps Lock either way."
         }
 
         ExplanationText {
@@ -708,6 +743,7 @@ BasePage {
         if (pageRoot.keyboardPrefs.hasOwnProperty("keyboardSize"))
             pageRoot.keyboardSize = pageRoot.keyboardPrefs.keyboardSize;
         pageRoot.keyPressSoundFeedback = pageRoot.keyboardPrefs.keyPressFeedback === true;
+        pageRoot.stickyShift = pageRoot.keyboardPrefs.stickyShift !== false;
         pageRoot.pre = pageRoot.keyboardPrefs.pre || {};
 
     }
@@ -732,6 +768,8 @@ BasePage {
             pageRoot.keyboardSize = value;
         else if (key === "keyPressFeedback")
             pageRoot.keyPressSoundFeedback = value;
+        else if (key === "stickyShift")
+            pageRoot.stickyShift = value;
 
         var prefs = {};
         for (var existing in pageRoot.keyboardPrefs)
