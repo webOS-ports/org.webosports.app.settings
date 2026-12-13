@@ -59,6 +59,23 @@ import LuneOS.System 1.0
  * something nothing acts on. Any non-400 value means locked, and 0 is what
  * gets written.
  *
+ * The Screen Off group is com.palm.display's again, and every row in it is
+ * only there where the display manager says the device can do it:
+ *  - Double Tap to Wake is its tapToWake property, offered where
+ *    tapToWakeSupported says the touch panel has the wake gesture.
+ *  - Glance is its glance property: with the display off the panel stays
+ *    dimly lit, showing a clock, the date, the battery and notification
+ *    icons. Offered where glanceSupported says the panel has a low-power mode
+ *    to show it in. That can turn false while the page is open - the
+ *    compositor can refuse the mode - and the subscription says so, so the
+ *    rows go then too.
+ *  - Glance Timeout is its glanceTimeout property, in seconds, 0 for as long
+ *    as the display is off; it only means something with Glance on.
+ * The display manager refuses tapToWake or glance switched on where they are
+ * not supported, and a timeout that is not a number of seconds. A refused
+ * change puts the row back to what the service last reported rather than
+ * leaving it showing a setting that is not in force.
+ *
  * Text size is not here. Scaling the interface is an accessibility setting and
  * lives on that panel; this one links across rather than keeping a second
  * copy.
@@ -79,6 +96,21 @@ BasePage {
     // com.palm.display
     property int brightness: 100
     property int displayTimeout: 60
+    // Off and unsupported until the display manager says otherwise: one that
+    // does not know these properties leaves them out of its reply, and the
+    // rows stay hidden.
+    property bool tapToWakeSupported: false
+    property bool tapToWake: false
+    property bool glanceSupported: false
+    property bool glance: false
+    // The display manager's default.
+    property int glanceTimeout: 600
+
+    // What com.palm.display last reported for each property, which is what a
+    // refused setProperty puts the page back to.
+    property var _reportedDisplay: ({})
+
+    readonly property bool glanceTimeoutShown: glanceSupported && glance
 
     // Preferences
     property bool autoDim: true
@@ -102,6 +134,23 @@ BasePage {
     // The choices the legacy Screen & Lock app offered, in seconds.
     readonly property var displayTimeouts: [60, 120, 300, 600]
     readonly property var displayTimeoutLabels: ["1 minute", "2 minutes", "5 minutes", "10 minutes"]
+
+    // How long the glance stays up once the display is off, in seconds. 0 is
+    // the display manager's "as long as the display is off".
+    readonly property var glanceTimeouts: [60, 300, 600, 1800, 0]
+    readonly property var glanceTimeoutLabels: ["1 minute", "5 minutes", "10 minutes", "30 minutes", "Never"]
+
+    readonly property string screenOffExplanation: {
+        var parts = [];
+        if (tapToWakeSupported)
+            parts.push("Double Tap to Wake turns the screen on with a double " +
+                       "tap on it while it is off.");
+        if (glanceSupported)
+            parts.push("With Glance on, the screen stays dimly lit while it " +
+                       "is off, showing the time, date, battery and " +
+                       "notifications, for as long as Glance Timeout says.");
+        return parts.join(" ");
+    }
 
     // org.webosports.service.eink - mirrors getStatus
     property bool einkAvailable: false
@@ -234,6 +283,78 @@ BasePage {
 
         GroupBox {
             width: parent.width
+            visible: pageRoot.tapToWakeSupported || pageRoot.glanceSupported
+
+            title: "Screen Off"
+
+            Column {
+                width: parent.width
+
+                LabelAndSwitch {
+                    id: tapToWakeSwitch
+                    objectName: "tapToWakeSwitch"
+                    visible: pageRoot.tapToWakeSupported
+                    label: "Double Tap to Wake"
+
+                    checked: pageRoot.tapToWake
+                    Connections {
+                        target: pageRoot
+                        function onTapToWakeChanged() {
+                            tapToWakeSwitch.checked = pageRoot.tapToWake;
+                        }
+                    }
+                    onToggled: pageRoot.setTapToWake(checked)
+                }
+
+                HorizontalSeparator {
+                    width: parent.width
+                    visible: pageRoot.tapToWakeSupported && pageRoot.glanceSupported
+                }
+
+                LabelAndSwitch {
+                    id: glanceSwitch
+                    objectName: "glanceSwitch"
+                    visible: pageRoot.glanceSupported
+                    label: "Glance"
+
+                    checked: pageRoot.glance
+                    Connections {
+                        target: pageRoot
+                        function onGlanceChanged() {
+                            glanceSwitch.checked = pageRoot.glance;
+                        }
+                    }
+                    onToggled: pageRoot.setGlance(checked)
+                }
+
+                HorizontalSeparator {
+                    width: parent.width
+                    visible: pageRoot.glanceTimeoutShown
+                }
+
+                LabelAndSelector {
+                    id: glanceTimeoutSelector
+                    objectName: "glanceTimeoutSelector"
+                    width: parent.width
+                    visible: pageRoot.glanceTimeoutShown
+                    enabled: pageRoot.glanceTimeoutShown
+                    label: "Glance Timeout"
+                    model: pageRoot.glanceTimeoutLabels
+                    values: pageRoot.glanceTimeouts
+                    value: pageRoot.glanceTimeout
+
+                    onChosen: (seconds) => pageRoot.setGlanceTimeout(seconds)
+                }
+            }
+        }
+
+        // Empty, and so hidden, where neither is offered
+        ExplanationText {
+            text: pageRoot.screenOffExplanation
+        }
+
+        GroupBox {
+            width: parent.width
             visible: pageRoot.einkAvailable
 
             title: "E Ink"
@@ -308,8 +429,17 @@ BasePage {
         // timeout has no notifier yet, so it still only arrives in the first
         // reply. _handleGetDisplayProperties checks each field before using it,
         // so a push carrying only maximumBrightness is handled correctly.
+        //
+        // The Screen Off properties ride on the same subscription: the display
+        // manager posts tapToWake, glance and glanceTimeout as they change, and
+        // glanceSupported when the compositor turns the glance down, each in a
+        // push of its own. One that does not know them leaves them out of the
+        // reply, and the rows stay hidden.
         luna.subscribe("luna://com.palm.display/control/getProperty",
-                       JSON.stringify({"properties": ["timeout", "maximumBrightness"],
+                       JSON.stringify({"properties": ["timeout", "maximumBrightness",
+                                                      "tapToWakeSupported", "tapToWake",
+                                                      "glanceSupported", "glance",
+                                                      "glanceTimeout"],
                                        "subscribe": true}),
                        _handleGetDisplayProperties, _handleGetError);
     }
@@ -334,6 +464,20 @@ BasePage {
             pageRoot.displayTimeout = response.timeout;
         if (response.hasOwnProperty("maximumBrightness"))
             pageRoot.brightness = response.maximumBrightness;
+
+        var reported = pageRoot._reportedDisplay;
+        ["tapToWakeSupported", "tapToWake", "glanceSupported", "glance"].forEach(function (key) {
+            if (response.hasOwnProperty(key))
+                reported[key] = response[key] === true;
+        });
+        if (typeof response.glanceTimeout === "number" && response.glanceTimeout >= 0)
+            reported.glanceTimeout = response.glanceTimeout;
+        pageRoot._reportedDisplay = reported;
+
+        for (var key in reported) {
+            if (response.hasOwnProperty(key))
+                pageRoot[key] = reported[key];
+        }
     }
 
     // Push changes to LuneOS
@@ -348,6 +492,44 @@ BasePage {
         params[key] = value;
         luna.call("luna://com.palm.display/control/setProperty", JSON.stringify(params),
                   _handleSetSuccess, _handleSetError);
+    }
+
+    // setProperty for a row that puts itself back when the display manager
+    // turns the change down - which it answers with returnValue false, not as
+    // a failed call - to the value it last reported.
+    function _setDisplayPropertyOrRestore(key, value) {
+        pageRoot[key] = value;
+        var params = {};
+        params[key] = value;
+        luna.call("luna://com.palm.display/control/setProperty", JSON.stringify(params),
+                  function (message) {
+                      var response = message && message.payload ? JSON.parse(message.payload) : {};
+                      if (response.returnValue !== true) {
+                          pageRoot._restoreDisplayProperty(key);
+                          pageRoot._handleSetError(JSON.stringify(response));
+                      }
+                  },
+                  function (message) {
+                      pageRoot._restoreDisplayProperty(key);
+                      pageRoot._handleSetError(message);
+                  });
+    }
+
+    function _restoreDisplayProperty(key) {
+        if (pageRoot._reportedDisplay.hasOwnProperty(key))
+            pageRoot[key] = pageRoot._reportedDisplay[key];
+    }
+
+    function setTapToWake(on) {
+        _setDisplayPropertyOrRestore("tapToWake", on);
+    }
+
+    function setGlance(on) {
+        _setDisplayPropertyOrRestore("glance", on);
+    }
+
+    function setGlanceTimeout(seconds) {
+        _setDisplayPropertyOrRestore("glanceTimeout", seconds);
     }
 
     function applyBrightness(value) {
