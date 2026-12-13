@@ -212,6 +212,10 @@ var items = {
         "Screen",
         "Turn off After",
         "Rotation Lock",
+        "Screen Off",
+        "Double Tap to Wake",
+        "Glance",
+        "Glance Timeout",
         "E Ink",
         "Refresh Speed"
     ],
