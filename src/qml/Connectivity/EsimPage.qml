@@ -311,11 +311,14 @@ BasePage {
                           if (response.returnValue && response.smdp !== undefined) {
                               smdpField.text = response.smdp;
                               codeField.text = response.activationCode;
-                              confirmField.text =
-                                  response.confirmationCode !== undefined
-                                      ? response.confirmationCode : "";
+                              // The QR never holds the confirmation code
+                              // itself, only a flag saying one is needed.
+                              confirmField.text = "";
                               esimPageId.statusText =
-                                  "Activation code read from the QR code";
+                                  response.confirmationCodeRequired
+                                      ? "Activation code read from the QR code. " +
+                                        "Enter the confirmation code your operator gave you"
+                                      : "Activation code read from the QR code";
                               esimPageId.scanBusy = false;
 
                               // Leaving the tab tears the camera down, and
@@ -366,9 +369,12 @@ BasePage {
             qrScanTimerId.stop();
     }
 
-    // An activation code as printed on an operator's QR: LPA:1$server$code
+    // An activation code as printed on an operator's QR (SGP.22):
+    //   LPA:1$server$code[$oid[$ccRequired]]
+    // The confirmation code is never in it; a trailing "1" only says the
+    // operator issued one separately.
     function applyLpaString(text) {
-        var parts = text.split("$");
+        var parts = text.replace(/^LPA:/, "").split("$");
 
         if (parts.length < 3)
             return false;
@@ -376,8 +382,9 @@ BasePage {
         smdpField.text = parts[1];
         codeField.text = parts[2];
 
-        if (parts.length > 3)
-            confirmField.text = parts[3];
+        if (parts.length > 4 && parts[4] === "1")
+            esimPageId.statusText =
+                "Enter the confirmation code your operator gave you";
 
         return true;
     }
