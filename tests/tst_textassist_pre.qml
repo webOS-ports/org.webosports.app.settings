@@ -64,7 +64,7 @@ Item {
         function test_vibration_strength_index() {
             var p = page();
             p.pre = {};
-            compare(p.preLevel(), 0, "unset is Light");
+            compare(p.preLevel(), 1, "unset is Firmer, as the keyboard has it");
             p.pre = { "vibrateLevel": 2 };
             compare(p.preLevel(), 1);
             p.pre = { "vibrateLevel": 3 };
@@ -72,7 +72,7 @@ Item {
             p.pre = { "vibrateLevel": 9 };
             compare(p.preLevel(), 2, "held to Strong");
             p.pre = { "vibrateLevel": "loud" };
-            compare(p.preLevel(), 0, "not a number is Light");
+            compare(p.preLevel(), 1, "not a number is Firmer");
         }
 
         function test_strength_shown_only_while_vibrating() {
@@ -82,6 +82,24 @@ Item {
             compare(findByText(p, "Vibration Strength"), null);
             p.pre = { "vibrate": true, "vibrateLevel": 2 };
             verify(findByText(p, "Vibration Strength") !== null, "no strength while vibrating");
+        }
+
+        // Unset, as the Pre Keyboard has them: Vibrate on Keys on at Firmer, small letters until Shift.
+        function test_pre_defaults() {
+            var p = createTemporaryObject(pageComponent, root);
+            verify(p !== null, "the page did not load");
+            if (!p.phone)
+                skip("the stand-ins' profile is a tablet: no Pre Keyboard group");
+            p._handleGetPreferences({ "keyboard": { "pre": {} } });
+            verify(p.preFlag("vibrate", true), "vibration off when unset");
+            verify(findByText(p, "Vibration Strength") !== null, "no strength when unset");
+            compare(p.preLevel(), 1);
+            var small = findByText(p, "Small Letters Until Shift");
+            verify(small !== null, "no Small Letters Until Shift");
+            var vibrate = findByText(p, "Vibrate on Keys");
+            verify(vibrate !== null, "no Vibrate on Keys");
+            compare(small.checked, true, "Small Letters Until Shift off when unset");
+            compare(vibrate.checked, true, "Vibrate on Keys off when unset");
         }
 
         function test_size_on_a_phone() {

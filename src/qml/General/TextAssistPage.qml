@@ -182,10 +182,10 @@ BasePage {
         pageRoot.setPreSetting("removed", removed);
     }
 
-    //! Vibrate on Keys' strength as an index: 0 Light (also when unset), 1 Firmer, 2 Strong.
+    //! Vibrate on Keys' strength as an index: 0 Light, 1 Firmer (also when unset, as the keyboard has it), 2 Strong.
     function preLevel() {
         var level = pageRoot.pre.vibrateLevel;
-        return typeof level === "number" ? Math.max(0, Math.min(2, Math.round(level) - 1)) : 0;
+        return typeof level === "number" ? Math.max(0, Math.min(2, Math.round(level) - 1)) : 1;
     }
     readonly property var sizeValues: ["XS", "S", "M", "L"]
     readonly property var sizeLabels: ["Extra small", "Small", "Medium", "Large"]
@@ -415,8 +415,8 @@ BasePage {
                         { key: "doubleSpacePeriod", label: "Double Space for Period", on: true },
                         { key: "emojiSuggestions", label: "Emoji Suggestions", on: false },
                         { key: "holdForMore", label: "Hold for More", on: false },
-                        { key: "followShift", label: "Small Letters Until Shift", on: false },
-                        { key: "vibrate", label: "Vibrate on Keys", on: false }
+                        { key: "followShift", label: "Small Letters Until Shift", on: true },
+                        { key: "vibrate", label: "Vibrate on Keys", on: true }
                     ]
 
                     delegate: Column {
@@ -443,7 +443,7 @@ BasePage {
                 // How strong Vibrate on Keys is: a longer buzz for each step.
                 Column {
                     width: parent.width
-                    visible: pageRoot.preFlag("vibrate", false)
+                    visible: pageRoot.preFlag("vibrate", true)
 
                     HorizontalSeparator { width: parent.width }
 
