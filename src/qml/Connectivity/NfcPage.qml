@@ -63,22 +63,56 @@ BasePage {
     readonly property bool tagIsCloneable:
         tagInfo !== null && tagInfo.rawDataHex !== undefined && tagInfo.rawDataHex !== ""
 
+    /*
+     * Both subscriptions end when webos-nfc-adapter goes away (a restart, an
+     * update): the hub's last word is a returnValue:false, or the call fails.
+     * The page then subscribed nowhere and showed no tag until it was
+     * reopened, so it subscribes again, as the eSIM page does: after a
+     * second, then two, four, up to half a minute while the service stays
+     * away; an answer from it starts the wait over.
+     */
+    property var _statusCall: null
+    property var _tagInfoCall: null
+    property int _resubscribeDelay: 0
+    readonly property int _resubscribeFirstMs: 1000
+    readonly property int _resubscribeMaxMs: 30000
+
     Component.onCompleted: {
         subscribeStatus();
         subscribeTagInfo();
     }
 
     function subscribeStatus() {
-        luna.subscribe("luna://com.webos.service.nfc/getStatus",
-                       JSON.stringify({"subscribe": true}),
-                       onStatusChanged, _handleGetError);
+        // Gone already when the hub ended it; not when the service refused
+        if (_statusCall && typeof _statusCall.cancel === "function")
+            _statusCall.cancel();
+        _statusCall = luna.subscribe("luna://com.webos.service.nfc/getStatus",
+                                     JSON.stringify({"subscribe": true}),
+                                     onStatusChanged, _subscriptionLost);
+    }
+
+    function _subscriptionLost() {
+        nfcAvailable = false;
+        tagPresent = false;
+        tagInfo = null;
+        if (resubscribeTimerId.running)
+            return;
+        _resubscribeDelay = _resubscribeDelay > 0
+                ? Math.min(_resubscribeDelay * 2, _resubscribeMaxMs)
+                : _resubscribeFirstMs;
+        resubscribeTimerId.interval = _resubscribeDelay;
+        resubscribeTimerId.restart();
     }
 
     function onStatusChanged(message) {
         var response = JSON.parse(message.payload);
 
-        if (!response.returnValue)
+        // The hub's last word when the service went down, or a refusal
+        if (!response.returnValue) {
+            _subscriptionLost();
             return;
+        }
+        _resubscribeDelay = 0;
 
         nfcAvailable = response.available === true;
         nfcEnabled = response.enabled === true;
@@ -87,16 +121,20 @@ BasePage {
     }
 
     function subscribeTagInfo() {
-        luna.subscribe("luna://com.webos.service.nfc/getTagInfo",
-                       JSON.stringify({"subscribe": true}),
-                       onTagInfoChanged, _handleGetError);
+        if (_tagInfoCall && typeof _tagInfoCall.cancel === "function")
+            _tagInfoCall.cancel();
+        _tagInfoCall = luna.subscribe("luna://com.webos.service.nfc/getTagInfo",
+                                      JSON.stringify({"subscribe": true}),
+                                      onTagInfoChanged, _subscriptionLost);
     }
 
     function onTagInfoChanged(message) {
         var response = JSON.parse(message.payload);
 
-        if (!response.returnValue)
+        if (!response.returnValue) {
+            _subscriptionLost();
             return;
+        }
 
         var wasPresent = tagPresent;
         tagPresent = response.present === true;
@@ -697,4 +735,13 @@ BasePage {
     } // ColumnLayout (ID/Passport tab)
     } // ScrollView (ID/Passport tab)
     } // SwipeView
+
+    Timer {
+        id: resubscribeTimerId
+        repeat: false
+        onTriggered: {
+            nfcPageId.subscribeStatus();
+            nfcPageId.subscribeTagInfo();
+        }
+    }
 }
