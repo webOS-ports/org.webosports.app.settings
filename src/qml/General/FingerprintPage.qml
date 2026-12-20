@@ -59,7 +59,25 @@ BasePage {
     property real _enrollTokenUntil: 0
 
     Component.onCompleted: subscribeStatus();
-    Component.onDestruction: _forgetEnrollToken();
+    Component.onDestruction: {
+        if (enrolling)
+            cancelEnroll();
+        _forgetEnrollToken();
+    }
+
+    // An enrolment stops once Settings leaves the foreground (its card
+    // minimized, the screen locked), as Android's enrolling screen stops in
+    // onStop(): the sensor would otherwise go on waiting for a finger, with
+    // its marker over whatever is shown now.
+    Connections {
+        target: Qt.application
+        function onStateChanged() {
+            if (fingerprintPageId.enrolling && Qt.application.state !== Qt.ApplicationActive) {
+                fingerprintPageId.cancelEnroll();
+                fingerprintPageId.enrollResult = "Enrollment stopped when Settings was put away.";
+            }
+        }
+    }
 
     // When enrollment starts, the Cancel button appears in the exact spot the
     // Add button occupied, so the second half of a double-tap (or a touch
