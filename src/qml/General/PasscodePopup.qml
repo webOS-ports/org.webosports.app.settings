@@ -69,7 +69,11 @@ Popup {
 
     readonly property bool isPin: lockMode === "pin"
     readonly property bool isPattern: lockMode === "pattern"
-    readonly property int pinLength: 4
+    // A new PIN takes four to eight digits. The current one, asked for before
+    // a change, is checked at any length: it may predate this limit.
+    readonly property int pinMinLength: 4
+    readonly property int pinMaxLength: 8
+    readonly property int _pinFieldMax: mode === "set" ? pinMaxLength : 32767
 
     // Pattern "set" is drawn twice; this holds the first draw while the
     // second is collected, and is what "confirming" below keys off.
@@ -129,7 +133,8 @@ Popup {
             return false; // a pattern submits itself the moment it is drawn
         if (firstField.text.length === 0)
             return false;
-        if (isPin && firstField.text.length !== pinLength)
+        if (isPin && mode === "set"
+                && (firstField.text.length < pinMinLength || firstField.text.length > pinMaxLength))
             return false;
         if (mode === "set" && firstField.text !== secondField.text)
             return false;
@@ -178,17 +183,20 @@ Popup {
             Layout.preferredHeight: Units.gu(5)
             visible: !passcodePopup.isPattern
             echoMode: TextInput.Password
-            // A PIN is digits only, and short enough to stop at four.
+            // A PIN is digits only.
             inputMethodHints: passcodePopup.isPin
                               ? (Qt.ImhDigitsOnly | Qt.ImhNoPredictiveText)
                               : (Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhSensitiveData)
-            // A four digit PIN, digits only. Kept as a length limit and a
-            // filter rather than a validator: a QtQuick 2.9 import has no
-            // regular expression validator, and an IntValidator would eat the
-            // leading zero of a PIN like 0421.
-            maximumLength: passcodePopup.isPin ? passcodePopup.pinLength : 0
+            // Digits only, kept as a length limit and a filter rather than a
+            // validator: a QtQuick 2.9 import has no regular expression
+            // validator, and an IntValidator would eat the leading zero of a
+            // PIN like 0421.
+            maximumLength: passcodePopup.isPin ? passcodePopup._pinFieldMax : 32767
             onTextChanged: if (passcodePopup.isPin) text = passcodePopup._digitsOnly(text)
-            placeholderText: passcodePopup.isPin ? "PIN" : "Password"
+            placeholderText: !passcodePopup.isPin ? "Password"
+                             : passcodePopup.mode === "set"
+                               ? "PIN (" + passcodePopup.pinMinLength + " to " + passcodePopup.pinMaxLength + " digits)"
+                               : "PIN"
 
             onAccepted: if (passcodePopup.entryValid) passcodePopup._submit()
         }
@@ -200,7 +208,7 @@ Popup {
             visible: !passcodePopup.isPattern && passcodePopup.mode === "set"
             echoMode: TextInput.Password
             inputMethodHints: firstField.inputMethodHints
-            maximumLength: passcodePopup.isPin ? passcodePopup.pinLength : 0
+            maximumLength: passcodePopup.isPin ? passcodePopup._pinFieldMax : 32767
             onTextChanged: if (passcodePopup.isPin) text = passcodePopup._digitsOnly(text)
             placeholderText: passcodePopup.isPin ? "Confirm PIN" : "Confirm password"
 
