@@ -44,7 +44,9 @@ import LuneOS.Forms 1.0
  *    tell apart.
  *  - chargerStatusQuery returns DockConnected/DockPower/DockSerialNo for the
  *    Touchstone-style inductive chargers, USBConnected/USBName ("pc", "wall",
- *    "direct" or "none") for the wired ones, and Charging.
+ *    "direct" or "none") for the wired ones, Charging and Full. Charging is
+ *    "a charger is delivering power" and stays set at 100%; Full says the
+ *    battery on that charger has stopped taking charge.
  *
  * Neither method takes "subscribe". batteryd instead publishes LS2 signals -
  * batteryStatus and USBDockStatus on /com/palm/power - whenever a reading
@@ -232,6 +234,8 @@ BasePage {
 
     // Charger
     property bool charging: false
+    // On a charger and full. Charging stays true beside it: see the header.
+    property bool full: false
     property bool usbConnected: false
     property string usbName: "none"
     property bool dockConnected: false
@@ -270,7 +274,7 @@ BasePage {
         var level = Math.floor((pageRoot.percentUi * 12) / 100);
 
         if (level > 11)
-            return pageRoot.charging ? "../images/battery/battery-charged.png"
+            return (pageRoot.charging || pageRoot.full) ? "../images/battery/battery-charged.png"
                                      : "../images/battery/battery-11.png";
 
         return "../images/battery/battery-" +
@@ -647,6 +651,9 @@ BasePage {
     function chargeStateText() {
         if (pageRoot.percent < 0)
             return "Unknown";
+        // Before Charging: batteryd keeps that set on a full battery.
+        if (pageRoot.full)
+            return "Fully charged";
         if (pageRoot.charging)
             return "Charging";
         if (pageRoot.onPower)
@@ -766,8 +773,13 @@ BasePage {
 
         var response = JSON.parse(message.payload);
 
-        if (response.hasOwnProperty("Charging"))
+        if (response.hasOwnProperty("Charging")) {
             pageRoot.charging = response.Charging === true;
+            // Not in every batteryd's status; one that leaves it out is not
+            // full. Read only beside Charging, so that the bare acknowledgement
+            // of a signal match does not clear it.
+            pageRoot.full = response.Full === true;
+        }
         if (response.hasOwnProperty("USBConnected"))
             pageRoot.usbConnected = response.USBConnected === true;
         if (response.hasOwnProperty("USBName"))
