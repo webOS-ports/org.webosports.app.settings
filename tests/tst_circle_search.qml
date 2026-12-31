@@ -147,6 +147,26 @@ Item {
             return found;
         }
 
+        // What an application of this repository asks the bus for.
+        function permissions(file) {
+            var request = new XMLHttpRequest();
+            request.open("GET", Qt.resolvedUrl("../data/" + file), false);
+            request.send();
+            verify(request.responseText !== "", file + " could not be read");
+            return JSON.parse(request.responseText).requiredPermissions;
+        }
+
+        // getStatus is in the service's circlesearch.query group. The bus
+        // refuses the call to an application that has not asked for the group,
+        // and then there are no engines to show. Both applications that show
+        // the page ask for it: its own, and the unified Settings.
+        function test_thePageMayAskTheServiceForItsEngines() {
+            verify(permissions("appinfo.circlesearch.json").indexOf("circlesearch.query") >= 0,
+                   "the Circle Search settings do not ask for circlesearch.query");
+            verify(permissions("appinfo.json").indexOf("circlesearch.query") >= 0,
+                   "the unified Settings do not ask for circlesearch.query");
+        }
+
         // Both lists are the service's, in its order, by name.
         function test_theServicesEnginesAreOffered() {
             var page = makePage();
