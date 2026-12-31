@@ -59,6 +59,9 @@ GenericCategoryWindow {
     // page too; the shipped app leaves it false.
     property bool includeDev: false
 
+    // Where the per-category apps are installed; the tests set their own.
+    property string applicationsDir: "file:///usr/palm/applications/"
+
     // The search field is open, and what has been typed into it. An empty
     // query lists every category (grouped by section); a query lists the
     // matching categories and the matching individual settings instead
@@ -99,9 +102,30 @@ GenericCategoryWindow {
         });
     }
 
+    // Whether the app of a category is on this device. A plain file read, so
+    // the answer is there before the list is drawn; SAM allows it for QML apps
+    // (QML_XHR_ALLOW_FILE_READ).
+    function _isInstalled(id) {
+        var req = new XMLHttpRequest();
+        try {
+            req.open("GET", applicationsDir + id + "/appinfo.json", false);
+            req.send();
+        } catch (e) {
+            return false;
+        }
+        return req.responseText !== "";
+    }
+
+    function _shippedCategories() {
+        // Not installed itself (the desktop harness): nothing to go by, so
+        // everything is listed.
+        return SettingsModel.drawerCategories(settingsApp.includeDev,
+                                              _isInstalled(rootAppId) ? _isInstalled : null);
+    }
+
     function _fillModel() {
         categoryModel.clear();
-        var rows = SettingsModel.drawerCategories(settingsApp.includeDev);
+        var rows = _shippedCategories();
         var q = searchText.toLowerCase().trim();
 
         if (q === "") {

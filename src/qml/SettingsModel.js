@@ -30,15 +30,17 @@
  * Keep each new entry in its section, in alphabetical order by title, and give
  * it a matching appinfo.<category>.json in data/ and a line in data/-
  * CMakeLists.txt. "dev" marks a category that belongs only to the desktop test
- * harness (src/qml/main.qml), not to the shipped unified drawer.
+ * harness (src/qml/main.qml), not to the shipped unified drawer. "optional"
+ * marks one whose app is packaged on its own, because only some devices have
+ * the hardware for it.
  */
 var categories = [
     // Connectivity
     { appId: "org.webosports.app.settings.bluetooth",       section: "Connectivity", title: "Bluetooth",           source: "Connectivity/BluetoothPage.qml",       icon: "images/icons/icon-bluetooth.png" },
-    { appId: "org.webosports.app.settings.cellbroadcast",   section: "Connectivity", title: "Emergency Broadcast", source: "Connectivity/CellBroadcastPage.qml",    icon: "images/icons/icon-cellbroadcast.png" },
-    { appId: "org.webosports.app.settings.esim",            section: "Connectivity", title: "eSIM",                source: "Connectivity/EsimPage.qml",            icon: "images/icons/icon-esim.png" },
-    { appId: "org.webosports.app.settings.networksettings", section: "Connectivity", title: "Network Settings",    source: "Connectivity/NetworkSettingsPage.qml", icon: "images/icons/icon-networksettings.png" },
-    { appId: "org.webosports.app.settings.nfc",             section: "Connectivity", title: "NFC",                 source: "Connectivity/NfcPage.qml",             icon: "images/icons/icon-nfc.png" },
+    { appId: "org.webosports.app.settings.cellbroadcast",   section: "Connectivity", title: "Emergency Broadcast", source: "Connectivity/CellBroadcastPage.qml",    icon: "images/icons/icon-cellbroadcast.png", optional: true },
+    { appId: "org.webosports.app.settings.esim",            section: "Connectivity", title: "eSIM",                source: "Connectivity/EsimPage.qml",            icon: "images/icons/icon-esim.png", optional: true },
+    { appId: "org.webosports.app.settings.networksettings", section: "Connectivity", title: "Network Settings",    source: "Connectivity/NetworkSettingsPage.qml", icon: "images/icons/icon-networksettings.png", optional: true },
+    { appId: "org.webosports.app.settings.nfc",             section: "Connectivity", title: "NFC",                 source: "Connectivity/NfcPage.qml",             icon: "images/icons/icon-nfc.png", optional: true },
     { appId: "org.webosports.app.settings.tethering",       section: "Connectivity", title: "Tethering",           source: "Connectivity/TetheringPage.qml",       icon: "images/icons/icon-tethering.png" },
     { appId: "org.webosports.app.settings.usb",             section: "Connectivity", title: "USB",                 source: "Connectivity/UsbPage.qml",             icon: "images/icons/icon-usb.png" },
     { appId: "org.webosports.app.settings.vpn",             section: "Connectivity", title: "VPN",                 source: "Connectivity/VPNPage.qml",             icon: "images/icons/icon-vpn.png" },
@@ -58,8 +60,8 @@ var categories = [
     { appId: "org.webosports.app.settings.display",               section: "General", title: "Display",             source: "General/DisplayPage.qml",           icon: "images/icons/icon-display.png" },
     { appId: "org.webosports.app.settings.encryption",            section: "General", title: "Encryption",          source: "General/EncryptionPage.qml",        icon: "images/icons/icon-encryption.png" },
     { appId: "org.webosports.app.settings.exhibitionpreferences", section: "General", title: "Exhibition",          source: "General/ExhibitionPage.qml",        icon: "images/icons/icon-exhibitionpreferences.png" },
-    { appId: "org.webosports.app.settings.faceunlock",            section: "General", title: "Face Unlock",         source: "General/FaceUnlockPage.qml",        icon: "images/icons/icon-faceunlock.png" },
-    { appId: "org.webosports.app.settings.fingerprint",           section: "General", title: "Fingerprint",         source: "General/FingerprintPage.qml",       icon: "images/icons/icon-fingerprint.png" },
+    { appId: "org.webosports.app.settings.faceunlock",            section: "General", title: "Face Unlock",         source: "General/FaceUnlockPage.qml",        icon: "images/icons/icon-faceunlock.png", optional: true },
+    { appId: "org.webosports.app.settings.fingerprint",           section: "General", title: "Fingerprint",         source: "General/FingerprintPage.qml",       icon: "images/icons/icon-fingerprint.png", optional: true },
     { appId: "org.webosports.app.settings.help",                  section: "General", title: "Help (placeholder)",  source: "General/HelpPage.qml",              icon: "images/icons/icon-help.png" },
     { appId: "org.webosports.app.settings.searchpreferences",     section: "General", title: "Just Type",           source: "General/SearchPreferencesPage.qml", icon: "images/icons/icon-searchpreferences.png" },
     { appId: "org.webosports.app.settings.location",              section: "General", title: "Location Services",   source: "General/LocationPage.qml",          icon: "images/icons/icon-location.png" },
@@ -91,13 +93,17 @@ function categoryMap() {
 
 /*
  * The categories the unified drawer shows, in order. The desktop harness passes
- * includeDev = true to see the Testing page as well.
+ * includeDev = true to see the Testing page as well. isInstalled(appId), if
+ * given, is asked about the optional ones: a device without NFC has no NFC app,
+ * and should not be offered its page here either.
  */
-function drawerCategories(includeDev) {
+function drawerCategories(includeDev, isInstalled) {
     var rows = [];
     for (var i = 0; i < categories.length; i++) {
         var c = categories[i];
         if (c.dev === true && includeDev !== true)
+            continue;
+        if (c.optional === true && isInstalled && !isInstalled(c.appId))
             continue;
         rows.push(c);
     }
