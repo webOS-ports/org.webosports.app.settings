@@ -304,10 +304,10 @@ BasePage {
 
                 ItemDelegate {
                     width: parent.width
-                    height: Units.gu(6)
+                    height: WebOSPx.px(44)
                     visible: !automaticSelectionSwitch.checked
                     text: "Search networks..."
-                    font.pixelSize: FontUtils.sizeToPixels("16pt")
+                    font.pixelSize: WebOSPx.px(18)
 
                     onClicked: networkScanPopup.open()
                 }
@@ -385,10 +385,10 @@ BasePage {
                 }
                 ItemDelegate {
                     width: parent.width
-                    height: Units.gu(6)
+                    height: WebOSPx.px(44)
                     enabled: pageRoot.pinLockEnabled
                     text: "Change PIN..."
-                    font.pixelSize: FontUtils.sizeToPixels("16pt")
+                    font.pixelSize: WebOSPx.px(18)
 
                     onClicked: {
                         pinPromptPopup.mode = "change";
@@ -408,7 +408,7 @@ BasePage {
                 Label {
                     width: parent.width
                     visible: connMan.contexts.length === 0
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? WebOSPx.px(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     text: "No access points configured."
                     color: Colors.secondaryText
@@ -436,15 +436,13 @@ BasePage {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                anchors.leftMargin: Units.gu(1)
-                                anchors.rightMargin: Units.gu(1)
 
                                 Label {
                                     width: parent.width
                                     text: (apnCtx.name || apnCtx.accessPointName) +
                                           (apnCtx.active ? "  • Active" : "")
                                     elide: Text.ElideRight
-                                    font.pixelSize: FontUtils.sizeToPixels("16pt")
+                                    font.pixelSize: WebOSPx.px(18)
                                 }
                                 Label {
                                     width: parent.width
@@ -517,11 +515,10 @@ BasePage {
                             Column {
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                anchors.leftMargin: Units.gu(1)
 
                                 Label {
                                     text: modelData.name
-                                    font.pixelSize: FontUtils.sizeToPixels("16pt")
+                                    font.pixelSize: WebOSPx.px(18)
                                 }
                                 Label {
                                     readonly property var sim: modelData
@@ -535,7 +532,6 @@ BasePage {
                             Switch {
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                anchors.rightMargin: Units.gu(1)
                                 checked: modelData.powered
 
                                 onClicked: pageRoot._call("powerSet",
@@ -868,7 +864,7 @@ BasePage {
                                 width: parent.width
                                 text: opInfo.name
                                 elide: Text.ElideRight
-                                font.pixelSize: FontUtils.sizeToPixels("16pt")
+                                font.pixelSize: WebOSPx.px(18)
                                 font.weight: opInfo.status === "current" ? Font.DemiBold : Font.Normal
                             }
                             Label {

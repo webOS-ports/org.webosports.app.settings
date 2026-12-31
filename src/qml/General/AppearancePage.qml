@@ -198,7 +198,7 @@ BasePage {
                     id: batteryColorSelector
                     width: parent.width
                     visible: pageRoot.showBatteryPercentage !== "iconOnly"
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? implicitHeight : 0
                     label: "Percentage colour"
                     model: pageRoot.batteryColorLabels
 
@@ -244,7 +244,7 @@ BasePage {
                     id: carrierField
                     width: parent.width
                     visible: pageRoot.useCustomCarrierString
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? implicitHeight : 0
                     label: "Shown instead"
 
                     text: pageRoot.carrierString

@@ -248,7 +248,7 @@ BasePage {
         Label {
             width: parent.width
             visible: pageRoot.serviceAvailable && pageRoot.volumes.length === 0
-            height: visible ? Units.gu(6) : 0
+            height: visible ? WebOSPx.px(44) : 0
             verticalAlignment: Text.AlignVCenter
             text: "No storage was reported."
             color: Colors.secondaryText

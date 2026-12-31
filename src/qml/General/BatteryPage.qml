@@ -333,7 +333,7 @@ BasePage {
                 LabelAndValue {
                     width: parent.width
                     visible: pageRoot.dockConnected && pageRoot.dockSerial !== ""
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? implicitHeight : 0
                     label: "Dock"
                     value: pageRoot.dockSerial
                 }
@@ -374,7 +374,7 @@ BasePage {
 
                         Item {
                             width: parent.width
-                            height: Units.gu(6)
+                            height: WebOSPx.px(44)
 
                             LabelAndValue {
                                 anchors.fill: parent
@@ -404,7 +404,7 @@ BasePage {
                             LabelAndValue {
                                 width: parent.width
                                 visible: modelData.temperature_C !== undefined
-                                height: visible ? Units.gu(6) : 0
+                                height: visible ? implicitHeight : 0
                                 label: "Temperature"
                                 value: modelData.temperature_C !== undefined
                                        ? pageRoot.temperatureText(modelData.temperature_C) : ""
@@ -413,7 +413,7 @@ BasePage {
                             LabelAndValue {
                                 width: parent.width
                                 visible: modelData.voltage_mV !== undefined
-                                height: visible ? Units.gu(6) : 0
+                                height: visible ? implicitHeight : 0
                                 label: "Voltage"
                                 value: modelData.voltage_mV !== undefined
                                        ? pageRoot.voltageText(modelData.voltage_mV) : ""
@@ -422,7 +422,7 @@ BasePage {
                             LabelAndValue {
                                 width: parent.width
                                 visible: modelData.current_mA !== undefined
-                                height: visible ? Units.gu(6) : 0
+                                height: visible ? implicitHeight : 0
                                 label: "Current"
                                 value: modelData.current_mA !== undefined
                                        ? pageRoot.currentText(pageRoot.pickCurrent(
@@ -434,7 +434,7 @@ BasePage {
                                 width: parent.width
                                 visible: modelData.capacity_mAh !== undefined &&
                                          modelData.capacity_mAh >= 0
-                                height: visible ? Units.gu(6) : 0
+                                height: visible ? implicitHeight : 0
                                 label: "Charge"
                                 value: modelData.capacity_mAh !== undefined
                                        ? pageRoot.chargeText(modelData.capacity_mAh) : ""
@@ -443,7 +443,7 @@ BasePage {
                             LabelAndValue {
                                 width: parent.width
                                 visible: pageRoot.healthIsKnown(modelData.health)
-                                height: visible ? Units.gu(6) : 0
+                                height: visible ? implicitHeight : 0
                                 label: "Condition"
                                 value: pageRoot.conditionTextOf(modelData.health)
                             }
@@ -452,7 +452,7 @@ BasePage {
                                 width: parent.width
                                 visible: pageRoot.wearIsKnown(modelData.capacity_full_mAh,
                                                               modelData.capacity_design_mAh)
-                                height: visible ? Units.gu(6) : 0
+                                height: visible ? implicitHeight : 0
                                 label: "Capacity"
                                 value: pageRoot.capacityText(modelData.capacity_full_mAh,
                                                              modelData.capacity_design_mAh)
@@ -462,7 +462,7 @@ BasePage {
                                 width: parent.width
                                 visible: pageRoot.wearIsKnown(modelData.capacity_full_mAh,
                                                               modelData.capacity_design_mAh)
-                                height: visible ? Units.gu(6) : 0
+                                height: visible ? implicitHeight : 0
                                 label: "Of its original"
                                 value: pageRoot.wearPercentOf(modelData.capacity_full_mAh,
                                                               modelData.capacity_design_mAh) + "%"
@@ -542,7 +542,7 @@ BasePage {
                     // has neither charge_now nor charge_counter answers -1,
                     // and an empty row says more than a wrong one.
                     visible: pageRoot.capacity >= 0
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? implicitHeight : 0
                     label: "Charge"
                     value: pageRoot.chargeText(pageRoot.capacity)
                 }
@@ -569,7 +569,7 @@ BasePage {
                 LabelAndValue {
                     width: parent.width
                     visible: pageRoot.healthKnown
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? implicitHeight : 0
                     label: "Condition"
                     value: pageRoot.conditionTextOf(pageRoot.health)
                 }
@@ -583,7 +583,7 @@ BasePage {
                 LabelAndValue {
                     width: parent.width
                     visible: pageRoot.wearKnown
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? implicitHeight : 0
                     label: "Capacity"
                     value: pageRoot.capacityText(pageRoot.capacityFull,
                                                  pageRoot.capacityDesign)
@@ -598,7 +598,7 @@ BasePage {
                 LabelAndValue {
                     width: parent.width
                     visible: pageRoot.wearKnown
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? implicitHeight : 0
                     label: "Of its original"
                     value: pageRoot.wearPercent + "%"
                 }

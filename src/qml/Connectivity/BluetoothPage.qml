@@ -386,7 +386,7 @@ BasePage {
                 // looking, and once it has stopped, let it look again.
                 RowLayout {
                     width: parent.width
-                    height: Units.gu(6)
+                    height: WebOSPx.px(44)
                     visible: BluetoothManager.bluetoothOperational
 
                     BusyIndicator {
@@ -430,7 +430,7 @@ BasePage {
                     delegate: Item {
                         id: deviceRow
                         width: ListView.view.width
-                        height: Units.gu(6)
+                        height: WebOSPx.px(44)
 
                         property variant btDevice: model
                         readonly property bool deviceConnected: btDevice.Connected === true
@@ -451,7 +451,7 @@ BasePage {
                                 text: btDevice.Name || btDevice.Address
                                 // As big as the label of any other row
                                 // (LabelAndSwitch, LabelAndValue)
-                                font.pixelSize: FontUtils.sizeToPixels("16pt")
+                                font.pixelSize: WebOSPx.px(18)
                             }
                             Image {
                                 source: "../images/secure-icon.png"

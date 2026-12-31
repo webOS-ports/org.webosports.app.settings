@@ -475,9 +475,7 @@ BasePage {
                                 id: nameLabel
                                 visible: !fingerRow.editing
                                 anchors.left: parent.left
-                                anchors.leftMargin: Units.gu(1)
                                 anchors.right: parent.right
-                                anchors.rightMargin: Units.gu(1)
                                 anchors.verticalCenter: parent.verticalCenter
                                 elide: Text.ElideRight
                                 color: "#333333"
@@ -489,9 +487,7 @@ BasePage {
                                 id: nameField
                                 visible: fingerRow.editing
                                 anchors.left: parent.left
-                                anchors.leftMargin: Units.gu(1)
                                 anchors.right: parent.right
-                                anchors.rightMargin: Units.gu(1)
                                 anchors.verticalCenter: parent.verticalCenter
                                 height: Units.gu(5)
                                 verticalAlignment: TextInput.AlignVCenter

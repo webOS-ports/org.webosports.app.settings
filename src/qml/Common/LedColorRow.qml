@@ -17,6 +17,7 @@
 import QtQuick 2.9
 import QtQuick.Controls 2.2
 import QtQuick.Layouts 1.3
+import QtQuick.Controls.LuneOS 2.0
 // Units & font sizes
 import LunaNext.Common 0.1
 import LuneOS.Forms 1.0
@@ -62,8 +63,11 @@ ItemDelegate {
         return colorValue;
     }
 
-    height: Units.gu(6)
-    implicitHeight: Units.gu(6)
+    // A row of a group (see the style's GroupBox)
+    readonly property bool isFormRow: true
+
+    height: WebOSPx.px(44)
+    implicitHeight: WebOSPx.px(44)
 
     RowLayout {
         anchors.fill: parent
@@ -71,7 +75,7 @@ ItemDelegate {
 
         Label {
             id: labelName
-            font.pixelSize: FontUtils.sizeToPixels("16pt")
+            font.pixelSize: WebOSPx.px(18)
         }
 
         Label {
@@ -79,8 +83,8 @@ ItemDelegate {
             horizontalAlignment: Text.AlignRight
             text: ledColorRow.colorName
             elide: Text.ElideRight
-            color: ledColorRow.hasOwnColor ? "black" : Colors.secondaryText
-            font.pixelSize: FontUtils.sizeToPixels("16pt")
+            color: ledColorRow.hasOwnColor ? Colors.text : Colors.secondaryText
+            font.pixelSize: WebOSPx.px(18)
         }
 
         Rectangle {

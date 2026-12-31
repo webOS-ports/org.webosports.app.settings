@@ -17,6 +17,7 @@
 import QtQuick 2.9
 import QtQuick.Controls 2.2
 import QtQuick.Layouts 1.3
+import QtQuick.Controls.LuneOS 2.0
 // Units & font sizes
 import LunaNext.Common 0.1
 
@@ -112,7 +113,7 @@ Item {
         id: pickerLabel
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        font.pixelSize: FontUtils.sizeToPixels("16pt")
+        font.pixelSize: WebOSPx.px(18)
     }
 
     GridLayout {

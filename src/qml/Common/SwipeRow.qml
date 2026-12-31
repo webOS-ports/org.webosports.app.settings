@@ -35,9 +35,15 @@ import LunaNext.Common 0.1
  */
 SwipeDelegate {
     width: parent ? parent.width : implicitWidth
-    height: Units.gu(6)
+    // A row of a group (see the style's GroupBox)
+    readonly property bool isFormRow: true
 
-    font.pixelSize: FontUtils.sizeToPixels("16pt")
+    height: WebOSPx.px(44)
+    // The group has padded the sides
+    leftPadding: 0
+    rightPadding: 0
+
+    font.pixelSize: WebOSPx.px(18)
 
     background: Item {}
 }

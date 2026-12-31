@@ -448,7 +448,7 @@ BasePage {
 
                     delegate: Item {
                         width: ListView.view.width
-                        height: Units.gu(6)
+                        height: WebOSPx.px(44)
 
                         property var record: modelData
 

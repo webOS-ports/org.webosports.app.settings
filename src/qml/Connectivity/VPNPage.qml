@@ -167,7 +167,7 @@ BasePage {
                                         width: parent.width
                                         text: modelData.vpnProfileName
                                         elide: Text.ElideRight
-                                        font.pixelSize: FontUtils.sizeToPixels("16pt")
+                                        font.pixelSize: WebOSPx.px(18)
                                     }
                                     Label {
                                         width: parent.width
@@ -209,7 +209,7 @@ BasePage {
                 Label {
                     width: parent.width
                     visible: pageRoot.profiles.length === 0
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? WebOSPx.px(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     text: "No profiles yet."
                     color: Colors.secondaryText
@@ -222,18 +222,18 @@ BasePage {
                 // first option here, not something tucked under "Add".
                 ItemDelegate {
                     width: parent.width
-                    height: Units.gu(6)
+                    height: WebOSPx.px(44)
                     text: "Import profile..."
-                    font.pixelSize: FontUtils.sizeToPixels("16pt")
+                    font.pixelSize: WebOSPx.px(18)
 
                     onClicked: pageRoot.importProfile()
                 }
 
                 ItemDelegate {
                     width: parent.width
-                    height: Units.gu(6)
+                    height: WebOSPx.px(44)
                     text: "Add profile manually..."
-                    font.pixelSize: FontUtils.sizeToPixels("16pt")
+                    font.pixelSize: WebOSPx.px(18)
 
                     onClicked: pageRoot.addProfile()
                 }
