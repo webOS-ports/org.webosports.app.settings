@@ -102,25 +102,57 @@ GenericCategoryWindow {
         });
     }
 
-    // Whether the app of a category is on this device. A plain file read, so
-    // the answer is there before the list is drawn; SAM allows it for QML apps
-    // (QML_XHR_ALLOW_FILE_READ).
-    function _isInstalled(id) {
+    // appId -> the text of its appinfo.json, "" if there is none. Packages do
+    // not come and go while Settings is open, so each is read once and not
+    // again for every letter typed into the search.
+    property var _appinfoCache: ({})
+    onApplicationsDirChanged: _appinfoCache = ({})
+
+    // A plain file read, so the answer is there before the list is drawn.
+    // file:// reads need QML_XHR_ALLOW_FILE_READ, which webos-initscripts'
+    // webos-global.conf sets for every service and app; without it nothing
+    // can be read, and everything is listed.
+    function _readAppinfo(id) {
+        if (_appinfoCache.hasOwnProperty(id))
+            return _appinfoCache[id];
+        var text = "";
         var req = new XMLHttpRequest();
         try {
             req.open("GET", applicationsDir + id + "/appinfo.json", false);
             req.send();
+            text = req.responseText || "";
         } catch (e) {
-            return false;
+            text = "";
         }
-        return req.responseText !== "";
+        _appinfoCache[id] = text;
+        return text;
+    }
+
+    // Whether the app of a category is on this device.
+    function _isInstalled(id) {
+        return _readAppinfo(id) !== "";
+    }
+
+    // Whether an optional category is offered here: its app is installed, and
+    // the device has not hidden it ("visible": false, as luneos-device-config
+    // does to Buttons where there are no keys to set up).
+    function _isOffered(id) {
+        var text = _readAppinfo(id);
+        if (text === "")
+            return false;
+        try {
+            return JSON.parse(text).visible !== false;
+        } catch (e) {
+            return true;
+        }
     }
 
     function _shippedCategories() {
         // Not installed itself (the desktop harness): nothing to go by, so
-        // everything is listed.
+        // everything is listed. Only asked whether it is there: its own
+        // appinfo.json is "visible": false until the tweak shows it.
         return SettingsModel.drawerCategories(settingsApp.includeDev,
-                                              _isInstalled(rootAppId) ? _isInstalled : null);
+                                              _isInstalled(rootAppId) ? _isOffered : null);
     }
 
     function _fillModel() {

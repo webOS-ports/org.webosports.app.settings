@@ -31,8 +31,10 @@
  * it a matching appinfo.<category>.json in data/ and a line in data/-
  * CMakeLists.txt. "dev" marks a category that belongs only to the desktop test
  * harness (src/qml/main.qml), not to the shipped unified drawer. "optional"
- * marks one whose app is packaged on its own, because only some devices have
- * the hardware for it.
+ * marks one that only some devices have the hardware for. Its app is either a
+ * package of its own, left out of the image elsewhere (PACKAGES in meta-webos-
+ * ports' org.webosports.app.settings-qml.bb: keep the two lists in step), or,
+ * as Buttons, hidden by luneos-device-config ("visible": false).
  */
 var categories = [
     // Connectivity
@@ -51,7 +53,7 @@ var categories = [
     { appId: "org.webosports.app.settings.appearance",            section: "General", title: "Appearance",          source: "General/AppearancePage.qml",        icon: "images/icons/icon-appearance.png" },
     { appId: "org.webosports.app.settings.applications",          section: "General", title: "Applications",        source: "General/ApplicationsPage.qml",      icon: "images/icons/icon-applications.png" },
     { appId: "org.webosports.app.settings.battery",               section: "General", title: "Battery",             source: "General/BatteryPage.qml",           icon: "images/icons/icon-battery.png" },
-    { appId: "org.webosports.app.settings.buttons",               section: "General", title: "Buttons",             source: "General/ButtonsPage.qml",           icon: "images/icons/icon-buttons.png" },
+    { appId: "org.webosports.app.settings.buttons",               section: "General", title: "Buttons",             source: "General/ButtonsPage.qml",           icon: "images/icons/icon-buttons.png", optional: true },
     { appId: "org.webosports.app.settings.certificate",           section: "General", title: "Certificate Manager", source: "General/CertificatePage.qml",       icon: "images/icons/icon-certificate.png" },
     { appId: "org.webosports.app.settings.circlesearch",          section: "General", title: "Circle Search",       source: "General/CircleSearchPage.qml",      icon: "images/icons/icon-circlesearch.png" },
     { appId: "org.webosports.app.settings.dateandtime",           section: "General", title: "Date & Time",         source: "General/DateAndTimePage.qml",       icon: "images/icons/icon-dateandtime.png" },
@@ -93,17 +95,17 @@ function categoryMap() {
 
 /*
  * The categories the unified drawer shows, in order. The desktop harness passes
- * includeDev = true to see the Testing page as well. isInstalled(appId), if
+ * includeDev = true to see the Testing page as well. isOffered(appId), if
  * given, is asked about the optional ones: a device without NFC has no NFC app,
  * and should not be offered its page here either.
  */
-function drawerCategories(includeDev, isInstalled) {
+function drawerCategories(includeDev, isOffered) {
     var rows = [];
     for (var i = 0; i < categories.length; i++) {
         var c = categories[i];
         if (c.dev === true && includeDev !== true)
             continue;
-        if (c.optional === true && isInstalled && !isInstalled(c.appId))
+        if (c.optional === true && isOffered && !isOffered(c.appId))
             continue;
         rows.push(c);
     }

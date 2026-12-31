@@ -94,6 +94,26 @@ Item {
                        "the search does not offer eSIM");
         }
 
+        // Buttons is in every image, and luneos-device-config hides it
+        // ("visible": false) on a device with no keys to set up.
+        function test_a_page_the_device_hid_is_left_out() {
+            app = makeWindow(false);
+            app.applicationsDir = Qt.resolvedUrl("data/applications/");
+            app._fillModel();
+            verify(rowFor("org.webosports.app.settings.buttons", "") === null, "Buttons is hidden there");
+        }
+
+        // Each appinfo.json is read once, not again for every letter typed.
+        function test_appinfo_is_read_once() {
+            app = makeWindow(false);
+            app.applicationsDir = Qt.resolvedUrl("data/applications/");
+            app._fillModel();
+            app._appinfoCache["org.webosports.app.settings.esim"] = "{}";
+            app.searchText = "esim";
+            verify(rowFor("org.webosports.app.settings.esim", "") !== null,
+                   "the search went by what was read before");
+        }
+
         // Nothing to go by (the desktop harness): everything is listed.
         function test_everything_is_listed_when_settings_is_not_installed() {
             app = makeWindow(false);
