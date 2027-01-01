@@ -29,35 +29,24 @@ import LuneOS.System 1.0
 /*
  * Circle Search.
  *
- * The one setting Circle Search needs a home for: which language its Translate
- * action turns circled text into. It is held as the systemservice preference
- * "circleSearchTranslateLang" - the very key the card shell's Circle Search
- * overlay reads on open and writes from its own in-sheet picker, so this panel
- * and that picker are two editors of one value. When the preference is unset
- * the overlay falls back to the device language, which is why this page shows
- * the device language as the starting point until the user picks.
+ * Whether it is on, and which engines it searches with, for text and for
+ * pictures. The language it translates to is picked where it translates, in
+ * the card shell's overlay.
  *
- * Source auto-detection is the backend's job (Google / LibreTranslate), so the
- * only choice here is the target.
+ * The engines are held as the systemservice preferences "circleSearchTextEngine"
+ * and "circleSearchImageEngine", which the overlay reads on open. The lists of
+ * them are the service's own, so without the service, or with an older one,
+ * there are none and the group is not shown.
  */
 BasePage {
     id: pageRoot
 
-    // Offered targets: codes and their display names, kept in step with the
-    // overlay's own list. The backend accepts any code, so this can grow.
-    readonly property var langValues: ["en", "es", "fr", "de", "it", "pt", "nl",
-        "ru", "pl", "tr", "sv", "da", "no", "fi", "el", "cs", "uk", "ar", "hi",
-        "id", "th", "vi", "zh", "ja", "ko"]
-    readonly property var langLabels: ["English", "Spanish", "French", "German",
-        "Italian", "Portuguese", "Dutch", "Russian", "Polish", "Turkish",
-        "Swedish", "Danish", "Norwegian", "Finnish", "Greek", "Czech",
-        "Ukrainian", "Arabic", "Hindi", "Indonesian", "Thai", "Vietnamese",
-        "Chinese", "Japanese", "Korean"]
-
-    // Current target code. Loaded from the preference, falling back to the
-    // device language; nothing is written until the user picks, so a default
-    // taken from the device never overwrites a real choice.
-    property string targetLang: "en"
+    // The service's search engines, { id, name }, its default first, and the
+    // one picked: empty is that default.
+    property var textEngines: []
+    property string textEngine: ""
+    property var imageEngines: []
+    property string imageEngine: ""
 
     // Whether the card shell acts on the Circle Search gesture at all. Held as
     // the "enableCircleSearch" tweak (owner luna-next-cardshell) the shell reads
@@ -68,9 +57,14 @@ BasePage {
 
     Component.onCompleted: retrieveProperties();
 
-    function _indexOf(values, value, fallback) {
-        var at = values.indexOf(value);
-        return at >= 0 ? at : fallback;
+    component EngineSelector: LabelAndSelector {
+        property var engines: []
+        property string engine: ""
+        visible: engines.length > 0
+        width: parent.width
+        model: engines.map(function (e) { return e.name; })
+        values: engines.map(function (e) { return e.id; })
+        value: values.indexOf(engine) >= 0 ? engine : values[0]
     }
 
     SettingsPageContent {
@@ -96,35 +90,40 @@ BasePage {
 
         GroupBox {
             width: parent.width
-            title: "Translation"
+            title: "Search with"
+            visible: pageRoot.textEngines.length > 0 || pageRoot.imageEngines.length > 0
             enabled: pageRoot.enableCircleSearch
 
-            LabelAndSelector {
-                id: langSelector
+            Column {
                 width: parent.width
-                label: "Language"
-                model: pageRoot.langLabels
 
-                currentIndex: pageRoot._indexOf(pageRoot.langValues,
-                                                pageRoot.targetLang, 0)
-                Connections {
-                    target: pageRoot
-                    function onTargetLangChanged() {
-                        langSelector.currentIndex =
-                            pageRoot._indexOf(pageRoot.langValues,
-                                              pageRoot.targetLang, 0);
-                    }
+                EngineSelector {
+                    label: "Text"
+                    engines: pageRoot.textEngines
+                    engine: pageRoot.textEngine
+                    onChosen: (id) => pageRoot.setTextEngine(id)
                 }
-                onActivated: (index) => pageRoot.setTarget(pageRoot.langValues[index])
+                EngineSelector {
+                    label: "Images"
+                    engines: pageRoot.imageEngines
+                    engine: pageRoot.imageEngine
+                    onChosen: (id) => pageRoot.setImageEngine(id)
+                }
             }
         }
 
+        // About every engine, so shown with either kind. Translation goes to
+        // Google unless the service was given another translator. What
+        // SauceNAO is for is said here and not in its name, and only when the
+        // service has it.
         ExplanationText {
-            text: "Circle Search translates the text you circle into this " +
-                  "language. It starts from your device language and can be " +
-                  "changed here or from the Translate panel when you circle " +
-                  "something. The language of the circled text is detected " +
-                  "automatically."
+            visible: pageRoot.textEngines.length > 0 || pageRoot.imageEngines.length > 0
+            text: "What you select is only sent to a search engine when you " +
+                  "search for it, and to the translation service, Google " +
+                  "unless another was set up, when you pick a language to " +
+                  "translate it to." +
+                  (pageRoot.hasImageEngine("saucenao")
+                   ? " SauceNAO looks for artwork and anime only." : "")
         }
     }
 
@@ -133,13 +132,32 @@ BasePage {
      */
     function retrieveProperties() {
         luna.call("luna://com.webos.service.systemservice/getPreferences",
-                  JSON.stringify({ "keys": ["circleSearchTranslateLang", "locale"] }),
+                  JSON.stringify({ "keys": ["circleSearchImageEngine",
+                                            "circleSearchTextEngine"] }),
                   _handleGetPreferences, _handleGetError);
+        luna.call("luna://com.webos.service.circlesearch/getStatus", "{}",
+                  _handleGetStatus, _handleGetError);
         retrieveTweaks();
     }
 
+    function hasImageEngine(id) {
+        return pageRoot.imageEngines.some(function (e) { return e.id === id; });
+    }
+
+    function _handleGetStatus(message) {
+        if (!message || !message.payload)
+            return;
+        try {
+            var r = JSON.parse(message.payload);
+            pageRoot.imageEngines = r.imageSearchEngines || [];
+            pageRoot.textEngines = r.textSearchEngines || [];
+        } catch (e) {
+            console.warn("CircleSearchPage: bad getStatus payload: " + e);
+        }
+    }
+
     // The enable flag is a card-shell tweak, so it lives in the tweaks prefs
-    // store under the shell's owner - not in systemservice like the language.
+    // store under the shell's owner - not in systemservice like the engines.
     function retrieveTweaks() {
         luna.call("luna://org.webosports.service.tweaks.prefs/get",
                   JSON.stringify({ "owner": pageRoot.tweakOwner,
@@ -171,23 +189,26 @@ BasePage {
             return;
         try {
             var r = JSON.parse(message.payload);
-            if (r.circleSearchTranslateLang)
-                pageRoot.targetLang = String(r.circleSearchTranslateLang).toLowerCase();
-            else if (r.locale && r.locale.languageCode)
-                pageRoot.targetLang = String(r.locale.languageCode).toLowerCase();
+            pageRoot.imageEngine = String(r.circleSearchImageEngine || "");
+            pageRoot.textEngine = String(r.circleSearchTextEngine || "");
         } catch (e) {
             console.warn("CircleSearchPage: bad getPreferences payload: " + e);
         }
     }
 
-    function setTarget(code) {
-        // Held locally as well as written: getPreferences here is a one-shot
-        // read, not a subscription, so nothing else would move the row.
-        pageRoot.targetLang = code;
+    function setTextEngine(id) {
+        pageRoot.textEngine = id;
+        _setPreference({ "circleSearchTextEngine": id });
+    }
 
-        var params = { "circleSearchTranslateLang": code };
+    function setImageEngine(id) {
+        pageRoot.imageEngine = id;
+        _setPreference({ "circleSearchImageEngine": id });
+    }
+
+    function _setPreference(preference) {
         luna.call("luna://com.webos.service.systemservice/setPreferences",
-                  JSON.stringify(params),
+                  JSON.stringify(preference),
                   _handleSetSuccess, _handleSetError);
     }
 

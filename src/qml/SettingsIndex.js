@@ -167,8 +167,11 @@ var items = {
         "Installed Certificates"
     ],
     "org.webosports.app.settings.circlesearch": [
-        "Translation",
-        "Language"
+        "Circle Search",
+        "Enable Circle Search",
+        "Search with",
+        "Text",
+        "Images"
     ],
     "org.webosports.app.settings.dateandtime": [
         "Time Format",
@@ -361,7 +364,8 @@ var items = {
         "Sound on Keys",
         "Hardware Keyboard",
         "Type on the Keypad",
-        "On-Screen Keyboard"
+        "On-Screen Keyboard",
+        "Sticky Shift"
     ]
 };
 

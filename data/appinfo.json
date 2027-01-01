@@ -27,6 +27,7 @@
         "bluetooth.management",
         "bluetooth.operation",
         "bluetooth.query",
+        "circlesearch.query",
         "database.operation",
         "devmode-service.management",
         "devmode-service.operation",

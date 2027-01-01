@@ -16,6 +16,7 @@
         "systemsettings.query",
         "systemsettings.management",
         "servicebus.communication",
-        "tweaks-service.operation"
+        "tweaks-service.operation",
+        "circlesearch.query"
     ]
 }
