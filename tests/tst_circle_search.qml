@@ -17,6 +17,7 @@
 import QtQuick
 import QtTest
 import LuneOS.Service 1.0
+import "../src/qml/SettingsIndex.js" as SettingsIndex
 import "../src/qml/General"
 
 /*
@@ -141,7 +142,7 @@ Item {
 
         function explanation(page) {
             var found = root.find(page, function (item) {
-                return typeof item.text === "string" && item.text.indexOf("SauceNAO") >= 0;
+                return typeof item.text === "string" && item.text.indexOf("search engine") >= 0;
             });
             verify(found !== null, "no explanation");
             return found;
@@ -241,12 +242,43 @@ Item {
             compare(page.imageEngines.length, 0);
         }
 
-        // Only one kind of engine: its row alone.
+        // Only one kind of engine: its row alone. What is said about sending
+        // what was selected holds for text as well, so it is still shown.
         function test_aKindWithNoEnginesHasNoRow() {
             var page = makePage({ "returnValue": true, "textSearchEngines": root.textEngines });
             verify(group(page).visible);
             verify(row(page, "Text").visible);
             verify(!row(page, "Images").visible);
+            verify(explanation(page).visible);
+        }
+
+        // SauceNAO is explained only when the service has it.
+        function test_sauceNaoIsExplainedOnlyWhenOffered() {
+            var page = makePage();
+            verify(explanation(page).text.indexOf("SauceNAO") >= 0);
+
+            page = makePage({ "returnValue": true,
+                              "imageSearchEngines": [root.imageEngines[0]],
+                              "textSearchEngines": root.textEngines });
+            verify(explanation(page).visible);
+            compare(explanation(page).text.indexOf("SauceNAO"), -1);
+        }
+
+        // The unified Settings' search finds a setting by its label and the
+        // page scrolls to it by that label, so the index has to list what is
+        // on the page now: tools/gen-settings-index.py was run.
+        function test_theSearchIndexListsWhatIsOnThePage() {
+            var labels = SettingsIndex.labelsFor(root.appId);
+            compare(labels, ["Circle Search", "Enable Circle Search",
+                             "Search with", "Text", "Images"]);
+            var page = makePage();
+            for (var i = 0; i < labels.length; i++) {
+                var label = labels[i];
+                verify(root.find(page, function (item) {
+                    return (item.hasOwnProperty("label") && item.label === label)
+                        || (item.hasOwnProperty("title") && item.title === label);
+                }) !== null, "the index lists " + label + ", which is not on the page");
+            }
         }
 
         // With Circle Search off the engines are still shown, but not to be changed.

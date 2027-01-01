@@ -112,11 +112,18 @@ BasePage {
             }
         }
 
+        // About every engine, so shown with either kind. Translation goes to
+        // Google unless the service was given another translator. What
+        // SauceNAO is for is said here and not in its name, and only when the
+        // service has it.
         ExplanationText {
-            visible: pageRoot.imageEngines.length > 0
+            visible: pageRoot.textEngines.length > 0 || pageRoot.imageEngines.length > 0
             text: "What you select is only sent to a search engine when you " +
-                  "search for it, and to Google when you pick a language to " +
-                  "translate it to. SauceNAO looks for artwork and anime only."
+                  "search for it, and to the translation service, Google " +
+                  "unless another was set up, when you pick a language to " +
+                  "translate it to." +
+                  (pageRoot.hasImageEngine("saucenao")
+                   ? " SauceNAO looks for artwork and anime only." : "")
         }
     }
 
@@ -131,6 +138,10 @@ BasePage {
         luna.call("luna://com.webos.service.circlesearch/getStatus", "{}",
                   _handleGetStatus, _handleGetError);
         retrieveTweaks();
+    }
+
+    function hasImageEngine(id) {
+        return pageRoot.imageEngines.some(function (e) { return e.id === id; });
     }
 
     function _handleGetStatus(message) {
