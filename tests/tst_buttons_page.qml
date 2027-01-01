@@ -36,7 +36,7 @@ Item {
     // The shell's HardwareKeys.knownActions (luna-next-cardshell). Whatever the
     // page offers must be in it, or the shell ignores the choice.
     readonly property var shellActions: [
-        "call.answer", "call.hangup", "shell.launcher", "shell.back",
+        "call.answer", "call.hangup", "shell.launcher", "shell.home", "shell.back",
         "audio.mute", "display.sleep", "media.headset", "media.play",
         "media.pause", "media.stop", "media.next", "media.previous",
         "app.camera", "torch.toggle", "none"
@@ -185,6 +185,42 @@ Item {
             // The other key's choice is kept.
             compare(written.Key_Launch1.press, "audio.mute");
             compare(row(page, "Key_Launch2", "hold").value, "Torch on or off");
+        }
+
+        // A Back key the device lets the user set up: what it does is shown,
+        // and after a change it can be given back.
+        function test_aBackKeyShowsAsGoingBackAndCanBeSetBack() {
+            var page = makePage("hardware-keys-back.json");
+            compare(page.actionFor("Key_Back", "press"), "shell.back");
+            compare(row(page, "Key_Back", "press").value, "Go back");
+
+            var picker = findChild(page, "actionPicker");
+            picker.openFor("Key_Back", "press", "Back key: press");
+            compare(picker.currentKey, "shell.back");
+            picker.picked("torch.toggle", {});
+            compare(row(page, "Key_Back", "press").value, "Torch on or off");
+
+            picker.openFor("Key_Back", "press", "Back key: press");
+            picker.picked("shell.back", {});
+            compare(service.sets.length, 2);
+            compare(JSON.parse(service.sets[1].hardwareKeyActions).Key_Back.press, "shell.back");
+            compare(row(page, "Key_Back", "press").value, "Go back");
+        }
+
+        // Back and the card view are for any key, press or hold.
+        function test_anyKeyCanGoBackOrShowTheCardView() {
+            var page = makePage("hardware-keys-back.json");
+            var picker = findChild(page, "actionPicker");
+            picker.openFor("Key_Menu", "press", "Menu key: press");
+            picker.picked("shell.home", {});
+            picker.openFor("Key_Menu", "hold", "Menu key: press and hold");
+            picker.picked("shell.back", {});
+            compare(service.sets.length, 2);
+            var written = JSON.parse(service.sets[1].hardwareKeyActions);
+            compare(written.Key_Menu.press, "shell.home");
+            compare(written.Key_Menu.hold, "shell.back");
+            compare(row(page, "Key_Menu", "press").value, "Show the card view");
+            compare(row(page, "Key_Menu", "hold").value, "Go back");
         }
 
         function test_anActionTheShellDoesNotKnowIsNotWritten() {
