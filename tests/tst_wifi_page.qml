@@ -17,6 +17,7 @@
 import QtQuick
 import QtQuick.Controls.LuneOS
 import QtTest
+import LuneOS.Forms 1.0 as Forms
 import Connman 0.2
 
 import "../src/qml/Connectivity"
@@ -200,7 +201,7 @@ Item {
             verify(security !== "");
             verify(!spinner.visible);
             // LuneOS.Forms Colors.text: a colour the device's Qt can resolve
-            verify(Qt.colorEqual(line.color, "#2a2929"), "security in the text colour");
+            verify(Qt.colorEqual(line.color, Forms.Colors.text), "security in the text colour");
 
             item.delegateService.connecting = true;
             item.delegateService.state = "association";
@@ -220,7 +221,7 @@ Item {
             item.delegateService.error = "";
             item.delegateService.state = "idle";
             tryCompare(line, "text", security);
-            verify(Qt.colorEqual(line.color, "#2a2929"), "back in the text colour");
+            verify(Qt.colorEqual(line.color, Forms.Colors.text), "back in the text colour");
         }
 
         // connman refused the Connect with InProgress: the page says so and
