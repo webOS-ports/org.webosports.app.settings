@@ -73,6 +73,7 @@ BasePage {
         { "key": "torch.toggle", "label": "Torch on or off" },
         { "key": "shell.home", "label": "Show the card view" },
         { "key": "shell.launcher", "label": "Show the launcher" },
+        { "key": "shell.circlesearch", "label": "Search the screen (Circle Search)" },
         { "key": "display.sleep", "label": "Turn the screen off" },
         { "key": "audio.mute", "label": "Mute" },
         { "key": "media.headset", "label": "Play or pause" },

@@ -37,6 +37,7 @@ Item {
     // page offers must be in it, or the shell ignores the choice.
     readonly property var shellActions: [
         "call.answer", "call.hangup", "shell.launcher", "shell.home", "shell.back",
+        "shell.circlesearch",
         "audio.mute", "display.sleep", "media.headset", "media.play",
         "media.pause", "media.stop", "media.next", "media.previous",
         "app.camera", "torch.toggle", "none"
