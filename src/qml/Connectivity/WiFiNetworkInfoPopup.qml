@@ -766,6 +766,7 @@ Popup {
                                 text: networkInfoPopup.editProxy.bypass
                                 placeholderText: "example.com, localhost"
                                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                                                  | Qt.ImhPreferLowercase
                                 onEdited: (value) => networkInfoPopup._setProxy("bypass", value)
                             }
                         }
