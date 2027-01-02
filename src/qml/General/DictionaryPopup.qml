@@ -236,7 +236,10 @@ Popup {
                         Layout.preferredWidth: Units.gu(10)
                         Layout.preferredHeight: Units.gu(5)
                         placeholderText: "brb"
+                        // PreferLowercase: the keyboard cannot tell NoAutoUppercase
+                        // from a field that says nothing about capitals
                         inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                                          | Qt.ImhPreferLowercase
                     }
                     TextField {
                         id: newSubstitutionField
