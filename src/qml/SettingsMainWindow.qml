@@ -108,22 +108,12 @@ GenericCategoryWindow {
     property var _appinfoCache: ({})
     onApplicationsDirChanged: _appinfoCache = ({})
 
-    // A plain file read, so the answer is there before the list is drawn.
-    // file:// reads need QML_XHR_ALLOW_FILE_READ, which webos-initscripts'
-    // webos-global.conf sets for every service and app; without it nothing
-    // can be read, and everything is listed.
+    // Read through FileUtils (LunaNext.Common), at once, so the answer is there
+    // before the list is drawn. "" as well when the file cannot be read.
     function _readAppinfo(id) {
         if (_appinfoCache.hasOwnProperty(id))
             return _appinfoCache[id];
-        var text = "";
-        var req = new XMLHttpRequest();
-        try {
-            req.open("GET", applicationsDir + id + "/appinfo.json", false);
-            req.send();
-            text = req.responseText || "";
-        } catch (e) {
-            text = "";
-        }
+        var text = FileUtils.read(applicationsDir + id + "/appinfo.json");
         _appinfoCache[id] = text;
         return text;
     }
