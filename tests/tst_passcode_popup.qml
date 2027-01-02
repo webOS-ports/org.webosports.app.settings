@@ -46,6 +46,11 @@ Item {
         signalName: "verifyRequested"
     }
 
+    SignalSpy {
+        id: cancelledSpy
+        signalName: "cancelled"
+    }
+
     TestCase {
         name: "PasscodePopup"
         when: windowShown
@@ -124,6 +129,53 @@ Item {
             popup._submit();
             compare(verifySpy.count, 1);
             compare(verifySpy.signalArguments[0][0], "135792468024");
+        }
+
+        function find(item, text) {
+            if (item.text === text && item.clicked !== undefined)
+                return item;
+            for (var i = 0; i < item.children.length; ++i) {
+                var found = find(item.children[i], text);
+                if (found)
+                    return found;
+            }
+            return null;
+        }
+
+        // The keyboard is up while a field has the focus. Were a press on the
+        // button to take that, the keyboard would go and the dialog with it,
+        // from under the finger, and the tap would be lost.
+        function test_one_tap_on_the_button_data() {
+            return [
+                { tag: "continue", mode: "verify", lockMode: "pin", button: "Continue" },
+                { tag: "save", mode: "set", lockMode: "password", button: "Save" },
+                { tag: "cancel", mode: "set", lockMode: "password", button: "Cancel" }
+            ];
+        }
+
+        function test_one_tap_on_the_button(data) {
+            var f = open(data.mode, data.lockMode);
+            popup._keyboard.heightForTest = Qt.binding(function () {
+                return f[0].activeFocus || (f[1] && f[1].activeFocus) ? 330 : 0;
+            });
+            for (var i = 0; i < f.length; ++i)
+                type(f[i], "135792");
+            cancelledSpy.target = popup;
+            cancelledSpy.clear();
+            tryCompare(popup._keyboard, "height", 330);
+
+            var button = find(popup.contentItem, data.button);
+            waitForRendering(button);
+            // The finger stays where it is, whatever the dialog does
+            var at = button.mapToItem(root, button.width / 2, button.height / 2);
+            var finger = touchEvent(root);
+            finger.press(0, root, at.x, at.y).commit();
+            wait(50);
+            // No finger is quite still, and it is then that Qt looks whether
+            // it is on the button
+            finger.move(0, root, at.x + 2, at.y + 1).commit();
+            finger.release(0, root, at.x + 2, at.y + 1).commit();
+            compare(verifySpy.count + chosenSpy.count + cancelledSpy.count, 1);
         }
 
         function test_long_password_is_not_cut() {

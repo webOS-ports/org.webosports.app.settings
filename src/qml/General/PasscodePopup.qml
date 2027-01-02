@@ -96,6 +96,7 @@ Popup {
         id: keyboard
         item: passcodePopup.parent
     }
+    readonly property alias _keyboard: keyboard
     readonly property real _keyboardTop: keyboard.top
 
     x: parent ? Math.round((parent.width - width) / 2) : 0
@@ -237,8 +238,12 @@ Popup {
             Layout.fillWidth: true
             spacing: Units.gu(1)
 
+            // Neither takes the focus: the field would lose it at the press, the
+            // on-screen keyboard close and the dialog move down, and the tap
+            // would end beside the button.
             Button {
                 Layout.fillWidth: true
+                focusPolicy: Qt.NoFocus
                 text: "Cancel"
                 LuneOSButton.mainColor: LuneOSButton.secondaryColor
                 onClicked: {
@@ -249,6 +254,7 @@ Popup {
             Button {
                 Layout.fillWidth: true
                 visible: !passcodePopup.isPattern
+                focusPolicy: Qt.NoFocus
                 text: passcodePopup.mode === "verify" ? "Continue" : "Save"
                 LuneOSButton.mainColor: LuneOSButton.affirmativeColor
                 enabled: passcodePopup.entryValid
