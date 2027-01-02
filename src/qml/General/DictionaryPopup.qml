@@ -78,6 +78,17 @@ Popup {
             id: tabBar
             Layout.fillWidth: true
 
+            // The keyboard stays up when a tab is tapped, and what is typed
+            // then belongs in the field that shows, not in the one just
+            // hidden. With no field in use, none is given the keyboard.
+            onCurrentIndexChanged: {
+                if (currentIndex === 0
+                        && (newShortcutField.activeFocus || newSubstitutionField.activeFocus))
+                    newWordField.forceActiveFocus();
+                else if (currentIndex === 1 && newWordField.activeFocus)
+                    newShortcutField.forceActiveFocus();
+            }
+
             TabButton { text: "Words" }
             TabButton { text: "Shortcuts" }
         }

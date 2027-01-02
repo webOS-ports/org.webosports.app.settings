@@ -82,5 +82,59 @@ Item {
             popup._keyboard.heightForTest = 0;
             verify(popup.y + popup.height > top, "taller again without the keyboard");
         }
+
+        function find(item, match) {
+            if (match(item))
+                return item;
+            for (var i = 0; i < item.children.length; ++i) {
+                var found = find(item.children[i], match);
+                if (found)
+                    return found;
+            }
+            return null;
+        }
+
+        function field(popup, placeholder) {
+            return find(popup.contentItem, function(i) { return i.placeholderText === placeholder; });
+        }
+
+        function tab(popup, text) {
+            return find(popup.contentItem, function(i) { return i.text === text && i.clicked !== undefined; });
+        }
+
+        // The tab of the field in use is changed: the typing goes to the
+        // field that shows now. The tab is chosen without a press, which in
+        // some versions of the style takes the focus itself.
+        function test_dictionary_tab_takes_the_typing_along_data() {
+            return [
+                { tag: "from a word", from: "Words", field: "Add a word", to: "Shortcuts", expect: "brb" },
+                { tag: "from a shortcut", from: "Shortcuts", field: "brb", to: "Words", expect: "Add a word" },
+                { tag: "from its long form", from: "Shortcuts", field: "be right back", to: "Words", expect: "Add a word" }
+            ];
+        }
+
+        function test_dictionary_tab_takes_the_typing_along(data) {
+            var popup = showWithKeyboard(dictionaryComponent);
+            tab(popup, data.from).checked = true;
+            var before = field(popup, data.field);
+            before.forceActiveFocus();
+            verify(before.activeFocus);
+            tab(popup, data.to).checked = true;
+            var now = field(popup, data.expect);
+            verify(now.visible);
+            verify(now.activeFocus, "the field that shows has the focus");
+            keyClick(Qt.Key_A);
+            compare(now.text, "a");
+            compare(before.text, "");
+        }
+
+        // No field in use: a tab does not bring the keyboard up
+        function test_dictionary_tab_alone_focuses_nothing() {
+            var popup = showWithKeyboard(dictionaryComponent);
+            tab(popup, "Words").forceActiveFocus();
+            tab(popup, "Shortcuts").checked = true;
+            verify(!field(popup, "brb").activeFocus);
+            verify(!field(popup, "Add a word").activeFocus);
+        }
     }
 }
