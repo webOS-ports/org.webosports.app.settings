@@ -508,7 +508,7 @@ BasePage {
 
                         delegate: Item {
                             width: parent.width
-                            height: Units.gu(6)
+                            height: Units.enyoPx(44)
 
                             Label {
                                 anchors.left: parent.left

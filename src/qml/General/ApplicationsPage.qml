@@ -185,7 +185,7 @@ BasePage {
                         Item {
                             id: appRow
                             width: parent.width
-                            height: Units.gu(6)
+                            height: Units.enyoPx(44)
 
                             property bool pendingDelete: false
 
@@ -195,19 +195,17 @@ BasePage {
 
                                 Label {
                                     anchors.left: parent.left
-                                    anchors.leftMargin: Units.gu(1)
                                     anchors.right: versionLabel.left
                                     anchors.rightMargin: Units.gu(1)
                                     anchors.verticalCenter: parent.verticalCenter
                                     elide: Text.ElideRight
                                     text: modelData.title ? modelData.title : modelData.id
-                                    font.pixelSize: FontUtils.sizeToPixels("16pt")
+                                    font.pixelSize: FontUtils.sizeToPixels("18px")
                                 }
 
                                 Label {
                                     id: versionLabel
                                     anchors.right: parent.right
-                                    anchors.rightMargin: Units.gu(1)
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: modelData.version ? modelData.version : ""
                                     color: Colors.secondaryText
@@ -274,7 +272,7 @@ BasePage {
                             LabelAndValue {
                                 width: parent.width
                                 visible: modelData.type !== undefined
-                                height: visible ? Units.gu(6) : 0
+                                height: visible ? implicitHeight : 0
                                 label: "Type"
                                 value: modelData.type !== undefined ? modelData.type : ""
                             }
@@ -282,7 +280,7 @@ BasePage {
                             LabelAndValue {
                                 width: parent.width
                                 visible: modelData.vendor !== undefined
-                                height: visible ? Units.gu(6) : 0
+                                height: visible ? implicitHeight : 0
                                 label: "Vendor"
                                 value: modelData.vendor !== undefined ? modelData.vendor : ""
                             }
@@ -329,7 +327,7 @@ BasePage {
                 Label {
                     width: parent.width
                     visible: pageRoot.visibleApps().length === 0
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? Units.enyoPx(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     text: "Nothing is installed."
                     color: Colors.secondaryText

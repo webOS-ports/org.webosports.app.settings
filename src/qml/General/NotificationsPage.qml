@@ -397,7 +397,7 @@ BasePage {
                 Label {
                     width: parent.width
                     visible: pageRoot.listedApps().length === 0
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? Units.enyoPx(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     text: "Nothing is installed that posts notifications."
                     color: Colors.secondaryText

@@ -190,7 +190,7 @@ BasePage {
                                         width: parent.width
                                         text: modelData.title
                                         elide: Text.ElideRight
-                                        font.pixelSize: FontUtils.sizeToPixels("16pt")
+                                        font.pixelSize: FontUtils.sizeToPixels("18px")
                                     }
                                     Label {
                                         width: parent.width
@@ -219,7 +219,7 @@ BasePage {
                 Label {
                     width: parent.width
                     visible: pageRoot.activeJobs.length === 0
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? Units.enyoPx(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     text: "Currently there are no jobs in the printing queue."
                     color: Colors.secondaryText
@@ -271,7 +271,7 @@ BasePage {
                 Label {
                     width: parent.width
                     visible: pageRoot.manualPrinters.length === 0
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? Units.enyoPx(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     text: "No printer has been added by hand."
                     color: Colors.secondaryText
@@ -359,8 +359,6 @@ BasePage {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: Units.gu(1)
-                    anchors.rightMargin: Units.gu(1)
                     spacing: Units.gu(1)
 
                     Column {
@@ -371,7 +369,7 @@ BasePage {
                             text: row.printer.name
                             elide: Text.ElideRight
                             font.bold: row.printer.printerId === pageRoot.defaultPrinterId
-                            font.pixelSize: FontUtils.sizeToPixels("16pt")
+                            font.pixelSize: FontUtils.sizeToPixels("18px")
                         }
                         Label {
                             width: parent.width

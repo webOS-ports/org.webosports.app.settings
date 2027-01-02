@@ -183,7 +183,7 @@ BasePage {
                 LabelAndSelector {
                     width: parent.width
                     visible: modemManager.modems.length > 1
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? implicitHeight : 0
                     label: "SIM"
                     model: pageRoot.simNames()
                     currentIndex: pageRoot.modemIndex
@@ -342,7 +342,7 @@ BasePage {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: pageRoot.lastBroadcast
-                    font.pixelSize: FontUtils.sizeToPixels("16pt")
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
                     font.weight: pageRoot.lastWasEmergency ? Font.Bold : Font.Normal
                 }
             }

@@ -180,7 +180,7 @@ Column {
                 enabled: parent.field.editable !== false
                 text: parent.field.label
                 LayoutMirroring.enabled: true
-                font.pixelSize: FontUtils.sizeToPixels("16pt")
+                font.pixelSize: FontUtils.sizeToPixels("18px")
                 font.weight: Font.Normal
 
                 checked: parent.currentValue ===

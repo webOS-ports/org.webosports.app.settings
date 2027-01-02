@@ -82,7 +82,7 @@ BasePage {
                     checked: true
                     enabled: false
                     LayoutMirroring.enabled: true
-                    font.pixelSize: FontUtils.sizeToPixels("16pt")
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
                     font.weight: Font.Normal
                 }
 
@@ -101,7 +101,7 @@ BasePage {
                             text: modelData.title
                             checked: modelData.enabled
                             LayoutMirroring.enabled: true
-                            font.pixelSize: FontUtils.sizeToPixels("16pt")
+                            font.pixelSize: FontUtils.sizeToPixels("18px")
                             font.weight: Font.Normal
 
                             onToggled: pageRoot.setDockAppEnabled(modelData.appId, checked)
@@ -112,7 +112,7 @@ BasePage {
                 Label {
                     width: parent.width
                     visible: pageRoot.listReceived && pageRoot.dockApps.length === 0
-                    height: visible ? Units.gu(6) : 0
+                    height: visible ? Units.enyoPx(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     wrapMode: Text.WordWrap
                     text: "No installed application supports Exhibition mode."

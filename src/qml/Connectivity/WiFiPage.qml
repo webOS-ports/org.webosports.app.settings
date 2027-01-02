@@ -128,7 +128,13 @@ BasePage {
 
                 ListView {
                     objectName: "wifiList"
+                    // Rows: the group leaves only its edge above and below
+                    readonly property bool isFormRow: true
                     Layout.fillWidth: true
+                    // Out to the group's edges, as the list clips; the rows
+                    // pad themselves
+                    Layout.leftMargin: -Units.enyoPx(10)
+                    Layout.rightMargin: -Units.enyoPx(10)
                     Layout.fillHeight: true
                     clip: true
 
@@ -155,10 +161,12 @@ BasePage {
                         // From the list, not the parent: a row on its way
                         // out has none
                         width: ListView.view ? ListView.view.width : 0
-                        height: Units.gu(6)
+                        height: Units.enyoPx(54)
 
                         RowLayout {
                             anchors.fill: parent
+                            anchors.leftMargin: Units.enyoPx(10)
+                            anchors.rightMargin: Units.enyoPx(10)
 
                             ColumnLayout {
                                 Layout.fillWidth: true

@@ -283,7 +283,7 @@ BasePage {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: pageRoot.passwordSet ? "A password is set" : "No password set"
-                    font.pixelSize: FontUtils.sizeToPixels("16pt")
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
                 }
 
                 FormTextField {

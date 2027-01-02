@@ -254,7 +254,7 @@ Column {
     Label {
         width: parent.width
         visible: permissionList.available && permissionList.rows.length === 0
-        height: visible ? Units.gu(6) : 0
+        height: visible ? Units.enyoPx(44) : 0
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.WordWrap
         text: permissionList.emptyText

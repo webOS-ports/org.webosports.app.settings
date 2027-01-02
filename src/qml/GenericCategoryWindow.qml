@@ -16,6 +16,7 @@
 
 import QtQuick 2.9
 import QtQuick.Controls 2.2
+import QtQuick.Controls.LuneOS 2.0
 
 import LunaNext.Common 0.1
 import Eos.Window 0.1
@@ -65,14 +66,13 @@ WebOSWindow {
         title: settingsCategoryAppWindow.categoryTitle
         icon: Qt.resolvedUrl(settingsCategoryAppWindow.categoryIcon)
 
-        height: Units.gu(10.0)
+        height: Units.enyoPx(54)
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
 
-        // A title that does not fit the header at its usual size takes the
-        // header's smaller one, rather than being cut off ("Sounds &
-        // Ringto...") on a phone; the short ones keep the large title.
+        // A title that does not fit beside the icon and a Back key ("Sounds
+        // & Ringto...") on a phone: the header then does without the icon.
         compact: _titleLabel !== null && titleMetrics.advanceWidth > _titleLabel.width
 
         // The header's title, for the room it has: what is left between the
@@ -87,14 +87,12 @@ WebOSWindow {
         }
     }
 
-    // The title at the header's large size: its own font follows compact,
-    // so it cannot say whether the large one would fit.
+    // The title at the header's usual size, which the header shrinks to fit
     TextMetrics {
         id: titleMetrics
         text: settingsCategoryAppWindow.categoryTitle
         font.family: categoryHeader._titleLabel ? categoryHeader._titleLabel.font.family : ""
-        font.pixelSize: FontUtils.sizeToPixels("large")
-        font.weight: Font.Bold
+        font.pixelSize: FontUtils.sizeToPixels("20px")
     }
 
     Loader {

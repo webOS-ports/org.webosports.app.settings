@@ -294,7 +294,7 @@ BasePage {
                                     text: modelData.displayName
                                     checked: modelData.enabled
                                     LayoutMirroring.enabled: true
-                                    font.pixelSize: FontUtils.sizeToPixels("16pt")
+                                    font.pixelSize: FontUtils.sizeToPixels("18px")
                                     font.weight: Font.Normal
 
                                     onToggled: pageRoot.setSearchItemEnabled(
@@ -345,7 +345,7 @@ BasePage {
 
                 delegate: ItemDelegate {
                     width: ListView.view.width
-                    height: Units.gu(6)
+                    height: Units.enyoPx(44)
 
                     RowLayout {
                         anchors.fill: parent
