@@ -43,7 +43,8 @@ Item {
             var component = Qt.createComponent(root.windowUrl);
             if (component.status === Component.Error)
                 fail(component.errorString());
-            var window = component.createObject(null, { includeDev: includeDev === true });
+            var window = component.createObject(null, { includeDev: includeDev === true,
+                                                         applicationsDir: Qt.resolvedUrl("data/none/") });
             verify(window !== null, "the unified window was not made");
             return window;
         }
@@ -74,6 +75,51 @@ Item {
             for (var j = 0; j < app._categoryModel.count; j++)
                 verify(app._categoryModel.get(j).categoryAppId !== "org.webosports.app.settings.example",
                        "the Testing page is not in the shipped list");
+        }
+
+        // The pages of hardware that not every device has are apps of their
+        // own, left out of the image where the hardware is missing. The list
+        // and the search leave them out as well.
+        function test_pages_that_are_not_installed_are_left_out() {
+            app = makeWindow(false);
+            app.applicationsDir = Qt.resolvedUrl("data/applications/");
+            app._fillModel();
+            verify(rowFor("org.webosports.app.settings.nfc", "") !== null, "NFC is installed there");
+            verify(rowFor("org.webosports.app.settings.esim", "") === null, "eSIM is not");
+            verify(rowFor("org.webosports.app.settings.cellbroadcast", "") === null, "nor Emergency Broadcast");
+            verify(rowFor("org.webosports.app.settings.battery", "") !== null, "Battery is on every device");
+            app.searchText = "sim";
+            for (var i = 0; i < app._categoryModel.count; i++)
+                verify(app._categoryModel.get(i).categoryAppId !== "org.webosports.app.settings.esim",
+                       "the search does not offer eSIM");
+        }
+
+        // Buttons is in every image, and luneos-device-config hides it
+        // ("visible": false) on a device with no keys to set up.
+        function test_a_page_the_device_hid_is_left_out() {
+            app = makeWindow(false);
+            app.applicationsDir = Qt.resolvedUrl("data/applications/");
+            app._fillModel();
+            verify(rowFor("org.webosports.app.settings.buttons", "") === null, "Buttons is hidden there");
+        }
+
+        // Each appinfo.json is read once, not again for every letter typed.
+        function test_appinfo_is_read_once() {
+            app = makeWindow(false);
+            app.applicationsDir = Qt.resolvedUrl("data/applications/");
+            app._fillModel();
+            app._appinfoCache["org.webosports.app.settings.esim"] = "{}";
+            app.searchText = "esim";
+            verify(rowFor("org.webosports.app.settings.esim", "") !== null,
+                   "the search went by what was read before");
+        }
+
+        // Nothing to go by (the desktop harness): everything is listed.
+        function test_everything_is_listed_when_settings_is_not_installed() {
+            app = makeWindow(false);
+            app.applicationsDir = Qt.resolvedUrl("data/no-such-directory/");
+            app._fillModel();
+            compare(app._categoryModel.count, SettingsModel.drawerCategories(false).length);
         }
 
         // The desktop harness (includeDev) adds the Testing page.

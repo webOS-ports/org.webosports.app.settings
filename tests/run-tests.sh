@@ -44,9 +44,11 @@ if ! ls "$LUNEOS_COMPONENTS"/modules/QtQuick/Controls/LuneOS/libluneosstyleplugi
 fi
 
 export QT_QUICK_CONTROLS_STYLE=QtQuick.Controls.LuneOS
-# As on the device, where SAM exports it for QML applications: the Buttons page
-# reads the device's key file with a file:// XMLHttpRequest, which Qt refuses
-# without this, and tst_buttons_page feeds it the files in data/.
+# As on the device, where webos-initscripts' webos-global.conf sets it for
+# every service and app: the Buttons page reads the device's key file with a
+# file:// XMLHttpRequest, which Qt refuses without this, and tst_buttons_page
+# feeds it the files in data/. The stand-in for FileUtils.read, which the
+# unified list reads each appinfo.json with, goes through the same.
 export QML_XHR_ALLOW_FILE_READ=1
 
 status=0
