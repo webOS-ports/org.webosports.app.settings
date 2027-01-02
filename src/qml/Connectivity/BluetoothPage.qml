@@ -22,6 +22,8 @@ import QtQuick.Layouts 1.3
 import QtQuick.Controls.LuneOS 2.0
 
 import "../Common"
+import "BluetoothOrder.js" as BluetoothOrder
+import "WiFiOrder.js" as WiFiOrder
 
 // Units & font sizes
 import LunaNext.Common 0.1
@@ -34,6 +36,55 @@ BasePage {
 
     BluetoothDevicesModel {
         id: btDevicesModel
+    }
+
+    /*
+     * The order of the list is BluetoothOrder's: connected, paired, found
+     * with a name, found with only an address. btDevicesModel keeps its
+     * rows in the order they were found and adds new ones at the end, so
+     * the page moves them into place there, a row at a time: a row's
+     * delegate survives, and rows already in place stay. Not while a finger
+     * is on a row, as on the Wi-Fi page.
+     *
+     * The devices with only an address, dozens during a search, are folded
+     * into one row under the others, which unfolds them (showUnnamed).
+     */
+    property bool showUnnamed: false
+    property int unnamedCount: 0
+    // The first of them, above which their row is drawn
+    property string firstUnnamedAddress: ""
+    property var _deviceBands: ({})
+    property bool rowHeld: false
+    onRowHeldChanged: if (!rowHeld) reorderDevices()
+
+    function reorderDevices() {
+        Qt.callLater(_applyDeviceOrder);
+    }
+
+    function _applyDeviceOrder() {
+        if (rowHeld || typeof btDevicesModel.move !== "function")
+            return;
+        var devices = [], current = [];
+        for (var i = 0; i < btDevicesModel.count; ++i) {
+            devices.push(btDevicesModel.get(i));
+            current.push(i);
+        }
+        _deviceBands = BluetoothOrder.bands(devices, _deviceBands);
+        var wanted = BluetoothOrder.order(devices, _deviceBands);
+        var folded = BluetoothOrder.unnamed(devices, wanted);
+        var steps = WiFiOrder.plan(current, wanted);
+        for (var s = 0; s < steps.length; ++s) {
+            if (steps[s].op === "move")
+                btDevicesModel.move(steps[s].from, steps[s].to, 1);
+        }
+        unnamedCount = folded.count;
+        firstUnnamedAddress = folded.first;
+    }
+
+    Connections {
+        target: btDevicesModel
+        function onCountChanged() { bluetoothPageId.reorderDevices(); }
+        function onDataChanged() { bluetoothPageId.reorderDevices(); }
     }
     LuneOSBluetoothAgent {
         id: btAgent
@@ -280,6 +331,7 @@ BasePage {
         if (BluetoothManager.bluetoothOperational)
             btAgent.registerToManager(BluetoothManager.btManager);
         BluetoothManager.discoveringMode = true;
+        reorderDevices();
         luna.subscribe(autoReconnectService + "/getStatus", JSON.stringify({"subscribe": true}),
                        _handleAutoReconnectStatus, _handleAutoReconnectError);
     }
@@ -430,9 +482,17 @@ BasePage {
                     delegate: Item {
                         id: deviceRow
                         width: ListView.view.width
-                        height: Units.enyoPx(44)
+                        height: (leadsUnnamed ? Units.enyoPx(44) : 0) + (shown ? Units.enyoPx(44) : 0)
 
                         property variant btDevice: model
+                        readonly property TapHandler rowTap: deviceTap
+                        // Found, with only an address: folded away unless
+                        // asked for, under a row that the first of them draws
+                        readonly property bool unnamed: btDevice.Paired !== true && btDevice.Connected !== true
+                                                        && BluetoothOrder.addressOnly(btDevice.Name)
+                        readonly property bool shown: !unnamed || bluetoothPageId.showUnnamed
+                        readonly property bool leadsUnnamed: unnamed && bluetoothPageId.unnamedCount > 0
+                                                             && btDevice.Address === bluetoothPageId.firstUnnamedAddress
                         readonly property bool deviceConnected: btDevice.Connected === true
                         // "connect", "disconnect" or "" (deviceOperations)
                         readonly property string operation: {
@@ -441,95 +501,131 @@ BasePage {
                         }
                         onDeviceConnectedChanged: bluetoothPageId._deviceStateChanged(btDevice.Address, deviceRow.deviceConnected)
 
-                        RowLayout {
-                            anchors.fill: parent
+                        Item {
+                            objectName: "unnamedDevicesRow"
+                            width: parent.width
+                            height: Units.enyoPx(44)
+                            visible: deviceRow.leadsUnnamed
 
                             Label {
-                                Layout.fillWidth: true
+                                objectName: "unnamedDevicesLabel"
+                                anchors.fill: parent
                                 verticalAlignment: Text.AlignVCenter
                                 elide: Text.ElideRight
-                                text: btDevice.Name || btDevice.Address
-                                // As big as the label of any other row
-                                // (LabelAndSwitch, LabelAndValue)
+                                text: BluetoothOrder.unnamedLabel(bluetoothPageId.unnamedCount, bluetoothPageId.showUnnamed)
+                                color: Colors.secondaryText
                                 font.pixelSize: FontUtils.sizeToPixels("18px")
                             }
-                            Image {
-                                source: "../images/secure-icon.png"
-                                visible: btDevice.Paired
-
-                                fillMode: Image.PreserveAspectFit
-                                horizontalAlignment: Image.AlignHCenter
-                                verticalAlignment: Image.AlignVCenter
-                                Layout.preferredHeight: Units.gu(3.2)
-                                Layout.preferredWidth: Units.gu(1.5)
+                            HorizontalSeparator {
+                                anchors.bottom: parent.bottom
+                                width: parent.width
+                                visible: bluetoothPageId.showUnnamed
                             }
-                            // The check mark of a connected device, or the
-                            // spinner in its place while a connect or
-                            // disconnect is under way. The place is kept
-                            // either way, so the lock of a paired device
-                            // stays in one column and nothing moves.
-                            Item {
-                                Layout.preferredHeight: Units.gu(3.2)
-                                Layout.preferredWidth: Units.gu(3.2)
+                            TapHandler {
+                                objectName: "unnamedDevicesTap"
+                                onTapped: bluetoothPageId.showUnnamed = !bluetoothPageId.showUnnamed
+                            }
+                        }
 
+                        Item {
+                            id: deviceContent
+                            objectName: "deviceContent"
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: Units.enyoPx(44)
+                            visible: deviceRow.shown
+
+                            RowLayout {
+                                anchors.fill: parent
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    verticalAlignment: Text.AlignVCenter
+                                    elide: Text.ElideRight
+                                    text: btDevice.Name || btDevice.Address
+                                    // As big as the label of any other row
+                                    // (LabelAndSwitch, LabelAndValue)
+                                    font.pixelSize: FontUtils.sizeToPixels("18px")
+                                }
                                 Image {
-                                    objectName: "deviceConnectedMark"
-                                    anchors.fill: parent
-                                    source: "../images/wifi/checkmark.png"
-                                    opacity: btDevice.Connected && deviceRow.operation === "" ? 1 : 0
+                                    source: "../images/secure-icon.png"
+                                    visible: btDevice.Paired
 
                                     fillMode: Image.PreserveAspectFit
                                     horizontalAlignment: Image.AlignHCenter
                                     verticalAlignment: Image.AlignVCenter
+                                    Layout.preferredHeight: Units.gu(3.2)
+                                    Layout.preferredWidth: Units.gu(1.5)
                                 }
-                                // The style's legacy spinner ring, scaled
-                                // down to the place of the check mark
-                                // (scale leaves the layout as it is)
-                                BusyIndicator {
-                                    objectName: "deviceBusyIndicator"
-                                    anchors.centerIn: parent
-                                    running: deviceRow.operation !== ""
-                                    scale: Math.min(1, parent.height / Math.max(1, implicitHeight - topPadding - bottomPadding))
+                                // The check mark of a connected device, or the
+                                // spinner in its place while a connect or
+                                // disconnect is under way. The place is kept
+                                // either way, so the lock of a paired device
+                                // stays in one column and nothing moves.
+                                Item {
+                                    Layout.preferredHeight: Units.gu(3.2)
+                                    Layout.preferredWidth: Units.gu(3.2)
+
+                                    Image {
+                                        objectName: "deviceConnectedMark"
+                                        anchors.fill: parent
+                                        source: "../images/wifi/checkmark.png"
+                                        opacity: btDevice.Connected && deviceRow.operation === "" ? 1 : 0
+
+                                        fillMode: Image.PreserveAspectFit
+                                        horizontalAlignment: Image.AlignHCenter
+                                        verticalAlignment: Image.AlignVCenter
+                                    }
+                                    // The style's legacy spinner ring, scaled
+                                    // down to the place of the check mark
+                                    // (scale leaves the layout as it is)
+                                    BusyIndicator {
+                                        objectName: "deviceBusyIndicator"
+                                        anchors.centerIn: parent
+                                        running: deviceRow.operation !== ""
+                                        scale: Math.min(1, parent.height / Math.max(1, implicitHeight - topPadding - bottomPadding))
+                                    }
                                 }
                             }
-                        }
-                        // Show a separator between items
-                        HorizontalSeparator {
-                            objectName: "deviceSeparator"
-                            anchors.bottom: parent.bottom
-                            width: parent.width
-                            visible: index < deviceList.count - 1
-                        }
-                        /*
-                         * Tap: connect or disconnect. Press and hold on a
-                         * paired device: its popup, with "Forget device".
-                         * A TapHandler, as on the Wi-Fi page, where a
-                         * MouseArea's pressAndHold was lost to the list's
-                         * Flickable after a few pixels of drift (see
-                         * WiFiPage.qml). This list does not flick itself,
-                         * and in tst_bluetooth_forget a MouseArea's hold
-                         * survives the page's Flickable too; a pointer
-                         * handler shares the press with any Flickable, so
-                         * it keeps working if that changes. TapHandler
-                         * emits no tapped() after longPressed(), so a hold
-                         * never also connects.
-                         */
-                        readonly property TapHandler rowTap: deviceTap
-                        TapHandler {
-                            id: deviceTap
-                            objectName: "deviceRowTap"
-                            longPressThreshold: 0.8
-
-                            onLongPressed: {
-                                if (deviceRow.btDevice.Paired !== true)
-                                    return;
-                                deviceInfoPopup.device = deviceRow.btDevice;
-                                deviceInfoPopup.open();
+                            // Show a separator between items
+                            HorizontalSeparator {
+                                objectName: "deviceSeparator"
+                                anchors.bottom: parent.bottom
+                                width: parent.width
+                                visible: index < deviceList.count - 1
                             }
+                            /*
+                             * Tap: connect or disconnect. Press and hold on a
+                             * paired device: its popup, with "Forget device".
+                             * A TapHandler, as on the Wi-Fi page, where a
+                             * MouseArea's pressAndHold was lost to the list's
+                             * Flickable after a few pixels of drift (see
+                             * WiFiPage.qml). This list does not flick itself,
+                             * and in tst_bluetooth_forget a MouseArea's hold
+                             * survives the page's Flickable too; a pointer
+                             * handler shares the press with any Flickable, so
+                             * it keeps working if that changes. TapHandler
+                             * emits no tapped() after longPressed(), so a hold
+                             * never also connects.
+                             */
+                            TapHandler {
+                                id: deviceTap
+                                objectName: "deviceRowTap"
+                                longPressThreshold: 0.8
 
-                            onTapped: {
-                                console.log("Bluetooth Device Selected. Name = " + btDevice.Name + ", connected = " + btDevice.Connected);
-                                bluetoothPageId.toggleDevice(btDevice.Address, deviceRow.deviceConnected);
+                                onPressedChanged: bluetoothPageId.rowHeld = pressed
+
+                                onLongPressed: {
+                                    if (deviceRow.btDevice.Paired !== true)
+                                        return;
+                                    deviceInfoPopup.device = deviceRow.btDevice;
+                                    deviceInfoPopup.open();
+                                }
+
+                                onTapped: {
+                                    console.log("Bluetooth Device Selected. Name = " + btDevice.Name + ", connected = " + btDevice.Connected);
+                                    bluetoothPageId.toggleDevice(btDevice.Address, deviceRow.deviceConnected);
+                                }
                             }
                         }
                     }

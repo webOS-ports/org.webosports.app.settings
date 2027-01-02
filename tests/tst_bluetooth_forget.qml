@@ -33,6 +33,9 @@ import "../src/qml/Connectivity"
  * stand-in, a ListModel:
  *   0 "" (address only), 1 "Fake", 2 "Fake Paired",
  *   3 "Fake Connected", 4 "Fake Paired Connected".
+ * The tests call them by these numbers; the page shows them in
+ * BluetoothOrder's order (3, 4, 2, 1 and 0 folded away), so at() finds the
+ * row a device is on.
  * Run with tests/run-tests.sh.
  */
 Item {
@@ -175,8 +178,17 @@ Item {
 
         function popup() { return byName(page, "deviceInfoPopup"); }
         function list() { return byName(page, "deviceList"); }
-        function row(i) { return list().itemAtIndex(i); }
-        function address(i) { return list().model.get(i).Address; }
+        readonly property var deviceNames: ["", "Fake", "Fake Paired", "Fake Connected", "Fake Paired Connected"]
+        function at(i) {
+            var model = list().model;
+            for (var r = 0; r < model.count; ++r) {
+                if (model.get(r).Name === deviceNames[i])
+                    return r;
+            }
+            return -1;
+        }
+        function row(i) { return list().itemAtIndex(at(i)); }
+        function address(i) { return list().model.get(at(i)).Address; }
         function flickable() {
             for (var it = list().parent; it; it = it.parent) {
                 if (it.contentY !== undefined && it.flick !== undefined)
@@ -231,6 +243,8 @@ Item {
             page.deviceManager = manager;
             tryCompare(BluetoothManager, "bluetoothOperational", true, 2000);
             tryVerify(function () { return list().count === 5 && row(4) !== null; }, 2000);
+            // and in the page's order
+            tryVerify(function () { return at(3) === 0 && at(0) === 4; }, 2000);
             verify(flickable() !== null && flickable().contentHeight > flickable().height,
                    "the page does not scroll, so the hold is not tested inside a Flickable");
         }

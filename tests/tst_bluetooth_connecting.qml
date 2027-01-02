@@ -31,6 +31,9 @@ import "../src/qml/Connectivity"
  * The devices are its BluetoothDevicesModel stand-in, a ListModel:
  *   0 "" (address only), 1 "Fake", 2 "Fake Paired",
  *   3 "Fake Connected", 4 "Fake Paired Connected".
+ * The tests call them by these numbers; the page shows them in
+ * BluetoothOrder's order (3, 4, 2, 1 and 0 folded away), and a device
+ * moves as it connects, so at() finds the row a device is on.
  * Run with tests/run-tests.sh.
  */
 Item {
@@ -111,11 +114,20 @@ Item {
         }
 
         function list() { return findByObjectName(page, "deviceList"); }
-        function row(i) { return list().itemAtIndex(i); }
+        readonly property var deviceNames: ["", "Fake", "Fake Paired", "Fake Connected", "Fake Paired Connected"]
+        function at(i) {
+            var model = list().model;
+            for (var r = 0; r < model.count; ++r) {
+                if (model.get(r).Name === deviceNames[i])
+                    return r;
+            }
+            return -1;
+        }
+        function row(i) { return list().itemAtIndex(at(i)); }
         function spinner(i) { return findByObjectName(row(i), "deviceBusyIndicator"); }
         function mark(i) { return findByObjectName(row(i), "deviceConnectedMark"); }
-        function address(i) { return list().model.get(i).Address; }
-        function setConnected(i, connected) { list().model.setProperty(i, "Connected", connected); }
+        function address(i) { return list().model.get(at(i)).Address; }
+        function setConnected(i, connected) { list().model.setProperty(at(i), "Connected", connected); }
         // Tap row i, near its name; returns the call it started
         function tap(i) {
             waitForLayout(row(i));
@@ -132,6 +144,8 @@ Item {
             page.deviceManager = manager;
             tryCompare(BluetoothManager, "bluetoothOperational", true, 2000);
             tryVerify(function () { return list().count === 5 && row(4) !== null; }, 2000);
+            // and in the page's order
+            tryVerify(function () { return at(3) === 0 && at(0) === 4; }, 2000);
         }
 
         function test_aRowSpinsWhileItsDeviceConnects() {
@@ -260,14 +274,15 @@ Item {
             waitForLayout(row(3));
             var spy3 = createTemporaryQmlObject("import QtTest; SignalSpy { signalName: \"tapped\" }", root);
             spy3.target = row(3).rowTap;
-            var spy2 = createTemporaryQmlObject("import QtTest; SignalSpy { signalName: \"tapped\" }", root);
-            spy2.target = row(2).rowTap;
+            // its neighbour: the connected devices come first, 3 above 4
+            var spy4 = createTemporaryQmlObject("import QtTest; SignalSpy { signalName: \"tapped\" }", root);
+            spy4.target = row(4).rowTap;
             var s = spinner(3);
             mouseClick(s, s.width / 2, s.height / 2);
             compare(spy3.count, 1, "a tap on the spinner did not reach its row");
-            var p = row(3).mapToItem(row(2), row(3).width - 10, -2);
-            mouseClick(row(2), p.x, p.y);
-            compare(spy2.count, 1, "a tap on the row above did not reach it");
+            var p = row(3).mapToItem(row(4), row(3).width - 10, row(3).height + 2);
+            mouseClick(row(4), p.x, p.y);
+            compare(spy4.count, 1, "a tap on the row below did not reach it");
 
             BluetoothManager.btManager.usableAdapter.stopDiscovery();
             var button = findByText(page, "Search again");

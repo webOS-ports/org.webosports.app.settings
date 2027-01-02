@@ -63,12 +63,15 @@ BasePage {
     readonly property string tweakKey: "hardwareKeyActions"
 
     //! The shell's actions that make sense on a spare button, in the order
-    //! they are offered. Call keys and the shell's own Back are left out: they
-    //! only mean something on the key that is labelled for them.
+    //! they are offered. Call keys are left out: they only mean something on
+    //! the key that is labelled for them. Back works on any key, and without
+    //! it here a Back key showed as doing nothing and could not be set back.
     readonly property var actionChoices: [
         { "key": "none", "label": "Nothing" },
+        { "key": "shell.back", "label": "Go back" },
         { "key": "app.camera", "label": "Open Camera" },
         { "key": "torch.toggle", "label": "Torch on or off" },
+        { "key": "shell.home", "label": "Show the card view" },
         { "key": "shell.launcher", "label": "Show the launcher" },
         { "key": "display.sleep", "label": "Turn the screen off" },
         { "key": "audio.mute", "label": "Mute" },

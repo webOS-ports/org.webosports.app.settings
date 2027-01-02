@@ -59,6 +59,9 @@ GenericCategoryWindow {
     // page too; the shipped app leaves it false.
     property bool includeDev: false
 
+    // Where the per-category apps are installed; the tests set their own.
+    property string applicationsDir: "file:///usr/palm/applications/"
+
     // The search field is open, and what has been typed into it. An empty
     // query lists every category (grouped by section); a query lists the
     // matching categories and the matching individual settings instead
@@ -99,9 +102,52 @@ GenericCategoryWindow {
         });
     }
 
+    // appId -> the text of its appinfo.json, "" if there is none. Packages do
+    // not come and go while Settings is open, so each is read once and not
+    // again for every letter typed into the search.
+    property var _appinfoCache: ({})
+    onApplicationsDirChanged: _appinfoCache = ({})
+
+    // Read through FileUtils (LunaNext.Common), at once, so the answer is there
+    // before the list is drawn. "" as well when the file cannot be read.
+    function _readAppinfo(id) {
+        if (_appinfoCache.hasOwnProperty(id))
+            return _appinfoCache[id];
+        var text = FileUtils.read(applicationsDir + id + "/appinfo.json");
+        _appinfoCache[id] = text;
+        return text;
+    }
+
+    // Whether the app of a category is on this device.
+    function _isInstalled(id) {
+        return _readAppinfo(id) !== "";
+    }
+
+    // Whether an optional category is offered here: its app is installed, and
+    // the device has not hidden it ("visible": false, as luneos-device-config
+    // does to Buttons where there are no keys to set up).
+    function _isOffered(id) {
+        var text = _readAppinfo(id);
+        if (text === "")
+            return false;
+        try {
+            return JSON.parse(text).visible !== false;
+        } catch (e) {
+            return true;
+        }
+    }
+
+    function _shippedCategories() {
+        // Not installed itself (the desktop harness): nothing to go by, so
+        // everything is listed. Only asked whether it is there: its own
+        // appinfo.json is "visible": false until the tweak shows it.
+        return SettingsModel.drawerCategories(settingsApp.includeDev,
+                                              _isInstalled(rootAppId) ? _isOffered : null);
+    }
+
     function _fillModel() {
         categoryModel.clear();
-        var rows = SettingsModel.drawerCategories(settingsApp.includeDev);
+        var rows = _shippedCategories();
         var q = searchText.toLowerCase().trim();
 
         if (q === "") {

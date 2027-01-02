@@ -170,5 +170,114 @@ Item {
             verify(!findByObjectName(list.itemAtIndex(1), "deviceSeparator").visible,
                    "a separator under the new last device");
         }
+
+        function names(model) {
+            var out = [];
+            for (var i = 0; i < model.count; ++i)
+                out.push(model.get(i).Name);
+            return out;
+        }
+
+        // The stand-in lists its devices as found: no name, "Fake", "Fake
+        // Paired", "Fake Connected", "Fake Paired Connected". The page
+        // shows the connected first, then the paired, the named, and the
+        // one with only an address last.
+        function test_theDevicesAreInOrder() {
+            var page = createTemporaryObject(pageComponent, root);
+            var list = findByObjectName(page, "deviceList");
+            tryCompare(list, "count", 5);
+            tryVerify(function () { return list.model.get(0).Name === "Fake Connected"; }, 2000,
+                      "the list is as the model gave it");
+            compare(names(list.model), ["Fake Connected", "Fake Paired Connected", "Fake Paired", "Fake", ""]);
+        }
+
+        // One found later goes to its place, and to another once it has a
+        // name or is connected.
+        function test_aDeviceMovesToItsPlace() {
+            var page = createTemporaryObject(pageComponent, root);
+            var list = findByObjectName(page, "deviceList");
+            tryCompare(list, "count", 5);
+            tryVerify(function () { return list.model.get(0).Name === "Fake Connected"; }, 2000);
+            list.model.append({ "Address": "02-00-00-AA-BB-01", "Name": "02-00-00-AA-BB-01", "Paired": false, "Connected": false });
+            list.model.append({ "Address": "02-00-00-AA-BB-02", "Name": "Earbuds", "Paired": false, "Connected": false });
+            tryVerify(function () { return list.model.get(3).Name === "Earbuds"; }, 2000, "a named device stays last");
+            compare(names(list.model), ["Fake Connected", "Fake Paired Connected", "Fake Paired", "Earbuds", "Fake",
+                                        "02-00-00-AA-BB-01", ""]);
+            list.model.setProperty(5, "Name", "Watch");
+            tryVerify(function () { return list.model.get(5).Name === "Watch"; }, 2000);
+            compare(names(list.model)[6], "");
+            list.model.setProperty(5, "Connected", true);
+            tryVerify(function () { return list.model.get(2).Name === "Watch"; }, 2000,
+                      "a device that connected stays among the found ones");
+        }
+
+        // No row moves under a finger: the order waits for it to lift.
+        function test_theOrderWaitsForTheFinger() {
+            var page = createTemporaryObject(pageComponent, root);
+            var list = findByObjectName(page, "deviceList");
+            tryCompare(list, "count", 5);
+            tryVerify(function () { return list.model.get(0).Name === "Fake Connected"; }, 2000);
+            var row = list.itemAtIndex(3);
+            waitForLayout(row);
+            mousePress(row, row.width / 2, row.height / 2);
+            verify(page.rowHeld);
+            list.model.setProperty(0, "Connected", false);
+            wait(100);
+            compare(list.model.get(0).Name, "Fake Connected", "a row moved under the finger");
+            // a device that is neither paired nor connected: the release
+            // only tries to connect it
+            mouseRelease(row, row.width / 2, row.height / 2);
+            tryVerify(function () { return list.model.get(0).Name === "Fake Paired Connected"; }, 2000,
+                      "the order was not taken up once the finger lifted");
+            compare(names(list.model), ["Fake Paired Connected", "Fake Paired", "Fake", "Fake Connected", ""]);
+        }
+
+        // The devices with only an address are folded into one row, which
+        // unfolds them.
+        function test_devicesWithoutANameAreFolded() {
+            var page = createTemporaryObject(pageComponent, root);
+            var list = findByObjectName(page, "deviceList");
+            tryCompare(list, "count", 5);
+            tryCompare(page, "unnamedCount", 1);
+            for (var i = 0; i < 40; ++i)
+                list.model.append({ "Address": "02-00-00-AA-CC-" + (10 + i), "Name": "02-00-00-AA-CC-" + (10 + i),
+                                    "Paired": false, "Connected": false });
+            tryCompare(page, "unnamedCount", 41);
+            tryVerify(function () { return list.itemAtIndex(4) !== null && list.itemAtIndex(4).leadsUnnamed; }, 2000);
+            var rowHeight = list.itemAtIndex(0).height;
+            // four devices and the row for the others
+            tryCompare(list, "contentHeight", 5 * rowHeight);
+            var label = findByObjectName(list.itemAtIndex(4), "unnamedDevicesLabel");
+            compare(label.text, "Show 41 devices without a name");
+            verify(!findByObjectName(list.itemAtIndex(4), "deviceContent").visible, "a device without a name shows");
+            verify(findByObjectName(list.itemAtIndex(3), "deviceSeparator").visible,
+                   "no separator between the last device and the row for the others");
+
+            waitForLayout(label);
+            mouseClick(label);
+            verify(page.showUnnamed, "a tap did not unfold them");
+            compare(label.text, "Hide 41 devices without a name");
+            tryCompare(list, "contentHeight", 46 * rowHeight);
+            verify(findByObjectName(list.itemAtIndex(4), "deviceContent").visible);
+
+            // a tap on the first of them is not one on the row above it
+            var first = list.itemAtIndex(4);
+            mouseClick(first, first.width / 2, first.height - rowHeight / 2);
+            verify(page.showUnnamed, "a tap on a device folded them again");
+            mouseClick(label);
+            verify(!page.showUnnamed);
+            tryCompare(list, "contentHeight", 5 * rowHeight);
+        }
+
+        function test_noRowWhenEveryDeviceHasAName() {
+            var page = createTemporaryObject(pageComponent, root);
+            var list = findByObjectName(page, "deviceList");
+            tryCompare(page, "unnamedCount", 1);
+            list.model.setProperty(4, "Name", "Named now");
+            tryCompare(page, "unnamedCount", 0);
+            for (var i = 0; i < 5; ++i)
+                verify(!list.itemAtIndex(i).leadsUnnamed);
+            tryCompare(list, "contentHeight", 5 * list.itemAtIndex(0).height);
+        }
     }
 }
