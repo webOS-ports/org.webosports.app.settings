@@ -577,6 +577,7 @@ BasePage {
                         height: Units.gu(5)
                         enabled: pageRoot.devModeEnabled
                         inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                                          | Qt.ImhPreferLowercase
                         placeholderText: "ssh-ed25519 AAAA... you@computer"
                         onAccepted: if (addKeyButton.enabled) addKeyButton.clicked()
                     }

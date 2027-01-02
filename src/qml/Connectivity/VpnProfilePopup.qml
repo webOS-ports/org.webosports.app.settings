@@ -283,6 +283,7 @@ Popup {
                     height: Units.gu(5)
                     placeholderText: "corp.example.com"
                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                                      | Qt.ImhPreferLowercase
                 }
 
                 HorizontalSeparator { width: parent.width }

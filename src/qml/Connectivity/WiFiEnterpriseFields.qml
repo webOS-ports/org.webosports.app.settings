@@ -239,7 +239,7 @@ Column {
         objectName: "identity"
         width: parent.width
         placeholderText: "Identity"
-        inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+        inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText | Qt.ImhPreferLowercase
     }
     FormTextField {
         id: anonymousField
@@ -247,7 +247,7 @@ Column {
         width: parent.width
         visible: phase2Box.visible
         placeholderText: "Anonymous identity (optional)"
-        inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+        inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText | Qt.ImhPreferLowercase
     }
     FormTextField {
         id: passwordField

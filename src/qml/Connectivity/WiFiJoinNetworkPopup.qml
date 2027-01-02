@@ -175,6 +175,7 @@ Popup {
                     visible: joinPopup.adding
                     placeholderText: "Network name"
                     inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                                      | Qt.ImhPreferLowercase
                 }
                 CheckBox {
                     id: hiddenBox
