@@ -238,12 +238,13 @@ Popup {
             Layout.fillWidth: true
             spacing: Units.gu(1)
 
-            // Neither takes the focus: the field would lose it at the press, the
-            // on-screen keyboard close and the dialog move down, and the tap
-            // would end beside the button.
+            // Neither button takes the focus at a press: the field would lose
+            // it, the on-screen keyboard close and the dialog move down, and
+            // the tap would end beside the button. Tab still reaches them, for
+            // a hardware keyboard, which has no other way to Cancel.
             Button {
                 Layout.fillWidth: true
-                focusPolicy: Qt.NoFocus
+                focusPolicy: Qt.TabFocus
                 text: "Cancel"
                 LuneOSButton.mainColor: LuneOSButton.secondaryColor
                 onClicked: {
@@ -254,7 +255,7 @@ Popup {
             Button {
                 Layout.fillWidth: true
                 visible: !passcodePopup.isPattern
-                focusPolicy: Qt.NoFocus
+                focusPolicy: Qt.TabFocus
                 text: passcodePopup.mode === "verify" ? "Continue" : "Save"
                 LuneOSButton.mainColor: LuneOSButton.affirmativeColor
                 enabled: passcodePopup.entryValid

@@ -178,6 +178,21 @@ Item {
             compare(verifySpy.count + chosenSpy.count + cancelledSpy.count, 1);
         }
 
+        // A press does not give the buttons the focus, but Tab does: with a
+        // hardware keyboard and no finger, Cancel is reached no other way.
+        function test_tab_reaches_the_buttons() {
+            var f = open("set", "password");
+            cancelledSpy.target = popup;
+            cancelledSpy.clear();
+            var cancel = find(popup.contentItem, "Cancel");
+            tryCompare(f[0], "activeFocus", true);
+            for (var i = 0; i < 4 && !cancel.activeFocus; ++i)
+                keyClick(Qt.Key_Tab);
+            verify(cancel.activeFocus, "Tab did not reach Cancel");
+            keyClick(Qt.Key_Space);
+            compare(cancelledSpy.count, 1);
+        }
+
         function test_long_password_is_not_cut() {
             var f = open("set", "password");
             var pw = "correct horse battery staple";
