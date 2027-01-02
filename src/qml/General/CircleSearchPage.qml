@@ -88,6 +88,12 @@ BasePage {
             }
         }
 
+        ExplanationText {
+            text: "Hold the gesture area at the bottom of the screen to " +
+                  "search what is on it. On a device with extra buttons, one " +
+                  "of them can do it too: choose it in Buttons."
+        }
+
         GroupBox {
             width: parent.width
             title: "Search with"
