@@ -37,15 +37,15 @@ ItemDelegate {
     // A row of a group (see the style's GroupBox)
     readonly property bool isFormRow: true
 
-    height: WebOSPx.px(44)
-    implicitHeight: WebOSPx.px(44)
+    height: Units.enyoPx(44)
+    implicitHeight: Units.enyoPx(44)
 
     RowLayout {
         anchors.fill: parent
 
         Label {
             id: labelName
-            font.pixelSize: WebOSPx.px(18)
+            font.pixelSize: FontUtils.sizeToPixels("18px")
         }
         Label {
             Layout.fillWidth: true
@@ -53,7 +53,7 @@ ItemDelegate {
             text: labelAndPicker.value !== "" ? labelAndPicker.value : labelAndPicker.placeholder
             elide: Text.ElideRight
             color: labelAndPicker.value !== "" ? Colors.text : Colors.secondaryText
-            font.pixelSize: WebOSPx.px(18)
+            font.pixelSize: FontUtils.sizeToPixels("18px")
         }
     }
 }

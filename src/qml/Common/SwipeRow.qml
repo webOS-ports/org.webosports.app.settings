@@ -38,12 +38,12 @@ SwipeDelegate {
     // A row of a group (see the style's GroupBox)
     readonly property bool isFormRow: true
 
-    height: WebOSPx.px(44)
+    height: Units.enyoPx(44)
     // The group has padded the sides
     leftPadding: 0
     rightPadding: 0
 
-    font.pixelSize: WebOSPx.px(18)
+    font.pixelSize: FontUtils.sizeToPixels("18px")
 
     background: Item {}
 }

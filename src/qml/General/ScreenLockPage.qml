@@ -229,14 +229,14 @@ BasePage {
 
                 ItemDelegate {
                     width: parent.width
-                    height: WebOSPx.px(44)
+                    height: Units.enyoPx(44)
                     visible: pageRoot.lockMode !== "none"
                     text: {
                         if (pageRoot.lockMode === "pattern") return "Change Pattern";
                         if (pageRoot.lockMode === "pin") return "Change PIN";
                         return "Change Password";
                     }
-                    font.pixelSize: WebOSPx.px(18)
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
 
                     onClicked: pageRoot.requestLockMode(pageRoot.lockMode)
                 }
@@ -307,11 +307,11 @@ BasePage {
 
                 ItemDelegate {
                     width: parent.width
-                    height: WebOSPx.px(44)
+                    height: Units.enyoPx(44)
                     text: pageRoot.fingerprintTemplates.length === 1
                           ? "1 fingerprint enrolled"
                           : pageRoot.fingerprintTemplates.length + " fingerprints enrolled"
-                    font.pixelSize: WebOSPx.px(18)
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
 
                     onClicked: pageRoot.openFingerprintSettings()
                 }
@@ -371,9 +371,9 @@ BasePage {
 
                 ItemDelegate {
                     width: parent.width
-                    height: WebOSPx.px(44)
+                    height: Units.enyoPx(44)
                     text: pageRoot.faceEnrolled ? "Face enrolled" : "No face enrolled"
-                    font.pixelSize: WebOSPx.px(18)
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
 
                     onClicked: pageRoot.openFaceUnlockSettings()
                 }

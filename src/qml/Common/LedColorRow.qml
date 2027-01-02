@@ -66,8 +66,8 @@ ItemDelegate {
     // A row of a group (see the style's GroupBox)
     readonly property bool isFormRow: true
 
-    height: WebOSPx.px(44)
-    implicitHeight: WebOSPx.px(44)
+    height: Units.enyoPx(44)
+    implicitHeight: Units.enyoPx(44)
 
     RowLayout {
         anchors.fill: parent
@@ -75,7 +75,7 @@ ItemDelegate {
 
         Label {
             id: labelName
-            font.pixelSize: WebOSPx.px(18)
+            font.pixelSize: FontUtils.sizeToPixels("18px")
         }
 
         Label {
@@ -84,7 +84,7 @@ ItemDelegate {
             text: ledColorRow.colorName
             elide: Text.ElideRight
             color: ledColorRow.hasOwnColor ? Colors.text : Colors.secondaryText
-            font.pixelSize: WebOSPx.px(18)
+            font.pixelSize: FontUtils.sizeToPixels("18px")
         }
 
         Rectangle {

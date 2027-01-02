@@ -113,7 +113,7 @@ Item {
         id: pickerLabel
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        font.pixelSize: WebOSPx.px(18)
+        font.pixelSize: FontUtils.sizeToPixels("18px")
     }
 
     GridLayout {

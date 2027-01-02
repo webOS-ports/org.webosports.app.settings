@@ -374,7 +374,7 @@ BasePage {
 
                         Item {
                             width: parent.width
-                            height: WebOSPx.px(44)
+                            height: Units.enyoPx(44)
 
                             LabelAndValue {
                                 anchors.fill: parent

@@ -92,7 +92,7 @@ Popup {
         Label {
             Layout.fillWidth: true
             visible: userRingtonesModel.count === 0 && systemSoundsModel.count === 0
-            Layout.preferredHeight: WebOSPx.px(44)
+            Layout.preferredHeight: Units.enyoPx(44)
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
             text: "No sounds found"
@@ -152,7 +152,7 @@ Popup {
                                 // the roles off the implicit "model" context
                                 // property instead sidesteps it.
                                 width: folderSection.width
-                                height: WebOSPx.px(44)
+                                height: Units.enyoPx(44)
 
                                 RowLayout {
                                     anchors.fill: parent

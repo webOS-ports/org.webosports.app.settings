@@ -299,7 +299,7 @@ GroupBox {
                     leftPadding: Units.gu(1)
                     topPadding: index > 0 ? Units.gu(1) : 0
                     text: simColumn.sim.name
-                    font.pixelSize: WebOSPx.px(18)
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
                 }
 
                 Repeater {

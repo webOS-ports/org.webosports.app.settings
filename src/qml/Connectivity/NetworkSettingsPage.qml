@@ -304,10 +304,10 @@ BasePage {
 
                 ItemDelegate {
                     width: parent.width
-                    height: WebOSPx.px(44)
+                    height: Units.enyoPx(44)
                     visible: !automaticSelectionSwitch.checked
                     text: "Search networks..."
-                    font.pixelSize: WebOSPx.px(18)
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
 
                     onClicked: networkScanPopup.open()
                 }
@@ -385,10 +385,10 @@ BasePage {
                 }
                 ItemDelegate {
                     width: parent.width
-                    height: WebOSPx.px(44)
+                    height: Units.enyoPx(44)
                     enabled: pageRoot.pinLockEnabled
                     text: "Change PIN..."
-                    font.pixelSize: WebOSPx.px(18)
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
 
                     onClicked: {
                         pinPromptPopup.mode = "change";
@@ -408,7 +408,7 @@ BasePage {
                 Label {
                     width: parent.width
                     visible: connMan.contexts.length === 0
-                    height: visible ? WebOSPx.px(44) : 0
+                    height: visible ? Units.enyoPx(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     text: "No access points configured."
                     color: Colors.secondaryText
@@ -442,7 +442,7 @@ BasePage {
                                     text: (apnCtx.name || apnCtx.accessPointName) +
                                           (apnCtx.active ? "  • Active" : "")
                                     elide: Text.ElideRight
-                                    font.pixelSize: WebOSPx.px(18)
+                                    font.pixelSize: FontUtils.sizeToPixels("18px")
                                 }
                                 Label {
                                     width: parent.width
@@ -518,7 +518,7 @@ BasePage {
 
                                 Label {
                                     text: modelData.name
-                                    font.pixelSize: WebOSPx.px(18)
+                                    font.pixelSize: FontUtils.sizeToPixels("18px")
                                 }
                                 Label {
                                     readonly property var sim: modelData
@@ -864,7 +864,7 @@ BasePage {
                                 width: parent.width
                                 text: opInfo.name
                                 elide: Text.ElideRight
-                                font.pixelSize: WebOSPx.px(18)
+                                font.pixelSize: FontUtils.sizeToPixels("18px")
                                 font.weight: opInfo.status === "current" ? Font.DemiBold : Font.Normal
                             }
                             Label {

@@ -294,7 +294,7 @@ BasePage {
                                     text: modelData.displayName
                                     checked: modelData.enabled
                                     LayoutMirroring.enabled: true
-                                    font.pixelSize: WebOSPx.px(18)
+                                    font.pixelSize: FontUtils.sizeToPixels("18px")
                                     font.weight: Font.Normal
 
                                     onToggled: pageRoot.setSearchItemEnabled(
@@ -345,7 +345,7 @@ BasePage {
 
                 delegate: ItemDelegate {
                     width: ListView.view.width
-                    height: WebOSPx.px(44)
+                    height: Units.enyoPx(44)
 
                     RowLayout {
                         anchors.fill: parent

@@ -119,7 +119,7 @@ Popup {
                 Label {
                     Layout.fillWidth: true
                     visible: dictionaryPopup.words.length === 0
-                    Layout.preferredHeight: visible ? WebOSPx.px(44) : 0
+                    Layout.preferredHeight: visible ? Units.enyoPx(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     wrapMode: Text.WordWrap
                     text: "No words yet. Words you add here are never corrected."
@@ -148,7 +148,7 @@ Popup {
                     delegate: Item {
                         id: wordRow
                         width: ListView.view.width
-                        height: WebOSPx.px(44)
+                        height: Units.enyoPx(44)
 
                         property bool pendingDelete: false
 
@@ -164,7 +164,7 @@ Popup {
                                 anchors.verticalCenter: parent.verticalCenter
                                 elide: Text.ElideRight
                                 text: modelData.word
-                                font.pixelSize: WebOSPx.px(18)
+                                font.pixelSize: FontUtils.sizeToPixels("18px")
                             }
 
                             MouseArea {
@@ -254,7 +254,7 @@ Popup {
                 Label {
                     Layout.fillWidth: true
                     visible: dictionaryPopup.shortcuts.length === 0
-                    Layout.preferredHeight: visible ? WebOSPx.px(44) : 0
+                    Layout.preferredHeight: visible ? Units.enyoPx(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     wrapMode: Text.WordWrap
                     text: "No shortcuts yet. Type the short version and it is " +
@@ -278,7 +278,7 @@ Popup {
                     delegate: Item {
                         id: shortcutRow
                         width: ListView.view.width
-                        height: WebOSPx.px(44)
+                        height: Units.enyoPx(44)
 
                         property bool pendingDelete: false
 

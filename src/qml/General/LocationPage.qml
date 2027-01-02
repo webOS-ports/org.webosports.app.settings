@@ -272,9 +272,9 @@ BasePage {
 
                 ItemDelegate {
                     width: parent.width
-                    height: WebOSPx.px(44)
+                    height: Units.enyoPx(44)
                     text: "Clear My Location Data"
-                    font.pixelSize: WebOSPx.px(18)
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
 
                     onClicked: clearDataDialog.open()
                 }

@@ -156,7 +156,7 @@ BasePage {
                     id: systemSoundsSwitch
                     width: parent.width
                     text: "System Sounds"
-                    font.pixelSize: WebOSPx.px(18)
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
                     font.weight: Font.Normal
                     LayoutMirroring.enabled: true // by default the switch is on the left in Qt, not very webOS-ish
 
@@ -177,7 +177,7 @@ BasePage {
                     id: keyboardClicksSwitch
                     width: parent.width
                     text: "Keyboard Clicks"
-                    font.pixelSize: WebOSPx.px(18)
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
                     font.weight: Font.Normal
                     LayoutMirroring.enabled: true
 

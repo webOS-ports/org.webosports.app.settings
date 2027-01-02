@@ -66,7 +66,7 @@ WebOSWindow {
         title: settingsCategoryAppWindow.categoryTitle
         icon: Qt.resolvedUrl(settingsCategoryAppWindow.categoryIcon)
 
-        height: WebOSPx.px(54)
+        height: Units.enyoPx(54)
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -92,7 +92,7 @@ WebOSWindow {
         id: titleMetrics
         text: settingsCategoryAppWindow.categoryTitle
         font.family: categoryHeader._titleLabel ? categoryHeader._titleLabel.font.family : ""
-        font.pixelSize: WebOSPx.px(20)
+        font.pixelSize: FontUtils.sizeToPixels("20px")
     }
 
     Loader {

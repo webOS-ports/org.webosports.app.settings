@@ -185,7 +185,7 @@ BasePage {
                         Item {
                             id: appRow
                             width: parent.width
-                            height: WebOSPx.px(44)
+                            height: Units.enyoPx(44)
 
                             property bool pendingDelete: false
 
@@ -200,7 +200,7 @@ BasePage {
                                     anchors.verticalCenter: parent.verticalCenter
                                     elide: Text.ElideRight
                                     text: modelData.title ? modelData.title : modelData.id
-                                    font.pixelSize: WebOSPx.px(18)
+                                    font.pixelSize: FontUtils.sizeToPixels("18px")
                                 }
 
                                 Label {
@@ -327,7 +327,7 @@ BasePage {
                 Label {
                     width: parent.width
                     visible: pageRoot.visibleApps().length === 0
-                    height: visible ? WebOSPx.px(44) : 0
+                    height: visible ? Units.enyoPx(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     text: "Nothing is installed."
                     color: Colors.secondaryText

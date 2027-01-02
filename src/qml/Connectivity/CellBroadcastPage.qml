@@ -342,7 +342,7 @@ BasePage {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: pageRoot.lastBroadcast
-                    font.pixelSize: WebOSPx.px(18)
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
                     font.weight: pageRoot.lastWasEmergency ? Font.Bold : Font.Normal
                 }
             }

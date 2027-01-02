@@ -117,9 +117,9 @@ Popup {
 
             delegate: ItemDelegate {
                 width: ListView.view.width
-                height: WebOSPx.px(44)
+                height: Units.enyoPx(44)
                 text: model.fileName
-                font.pixelSize: WebOSPx.px(18)
+                font.pixelSize: FontUtils.sizeToPixels("18px")
 
                 onClicked: {
                     filePicker.fileSelected(model.filePath);

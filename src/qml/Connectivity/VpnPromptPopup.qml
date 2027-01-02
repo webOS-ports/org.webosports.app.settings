@@ -96,7 +96,7 @@ Popup {
             wrapMode: Text.WordWrap
             text: promptPopup.label
             font.weight: Font.Bold
-            font.pixelSize: WebOSPx.px(18)
+            font.pixelSize: FontUtils.sizeToPixels("18px")
         }
 
         VpnFormFieldsColumn {

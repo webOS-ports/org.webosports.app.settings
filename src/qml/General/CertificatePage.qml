@@ -108,7 +108,7 @@ BasePage {
                 Label {
                     width: parent.width
                     visible: pageRoot.certificates.length === 0
-                    height: visible ? WebOSPx.px(44) : 0
+                    height: visible ? Units.enyoPx(44) : 0
                     verticalAlignment: Text.AlignVCenter
                     wrapMode: Text.WordWrap
                     text: "No certificates are installed."
@@ -146,7 +146,7 @@ BasePage {
                                     text: certRow.cert.subject || certRow.cert.subjectOrganization ||
                                           ("Certificate " + certRow.cert.serial)
                                     elide: Text.ElideRight
-                                    font.pixelSize: WebOSPx.px(18)
+                                    font.pixelSize: FontUtils.sizeToPixels("18px")
                                 }
                                 Label {
                                     width: parent.width
@@ -204,10 +204,10 @@ BasePage {
 
                 ItemDelegate {
                     width: parent.width
-                    height: WebOSPx.px(44)
+                    height: Units.enyoPx(44)
                     enabled: pageRoot.serviceAvailable
                     text: "Import Certificate..."
-                    font.pixelSize: WebOSPx.px(18)
+                    font.pixelSize: FontUtils.sizeToPixels("18px")
 
                     onClicked: importCertPopup.open()
                 }
